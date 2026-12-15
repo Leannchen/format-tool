@@ -1085,7 +1085,9 @@ async function pdfStyled(file, o) {
       const up = Math.max(0, ...hs.filter(s => s.y <= l.top + 1).map(s => s.y + 1), ...others.filter(m => m.bot <= l.top + 1).map(m => m.bot));
       const dn = Math.min(S.H, ...hs.filter(s => s.y >= l.bot - 1).map(s => s.y - 1), ...others.filter(m => m.top >= l.bot - 1).map(m => m.top));
       const mid = Math.abs((g.x0 - left) - (right - g.x1)) < Math.max(3, l.fs * 0.6) && left > 4 && right < S.W - 4;
-      jobs.push({p, k, g, l, size: l.fs * f, left: Math.min(left, g.x0), right: Math.max(right, g.x1), up, dn, center: ce[k] || mid, bold: bo[k] || l.bold, font: FONTS[ff[k]] ? ff[k] : o.font});
+      // 格子的底色：蓋字用一樣的顏色，才不會多出一塊白底
+      const cx0 = (g.x0 + g.x1) / 2, cy0 = (l.top + l.bot) / 2, bg = S.fills.filter(r => cx0 >= r.x0 && cx0 <= r.x1 && cy0 >= r.y0 && cy0 <= r.y1).sort((a, b) => (a.x1 - a.x0) * (a.y1 - a.y0) - (b.x1 - b.x0) * (b.y1 - b.y0))[0];
+      jobs.push({p, k, g, l, size: l.fs * f, bg: bg ? bg.col : null, left: Math.min(left, g.x0), right: Math.max(right, g.x1), up, dn, center: ce[k] || mid, bold: bo[k] || l.bold, font: FONTS[ff[k]] ? ff[k] : o.font});
     }
   }
   if (!jobs.length) return file;
@@ -1105,15 +1107,20 @@ async function pdfStyled(file, o) {
     const P = (x, y) => vp.convertToPdfPoint(x, y), {g, l} = j, fo = F[j.font];
     const txt = g.t.replace(/\t/g, ' ');
     // 放不下就自動縮小：寬度不超過可用空間，高度不超過上下的空間（字不會被框線卡到）
-    const roomW = j.center ? j.right - j.left : j.right - g.x0, cy = (l.top + l.bot) / 2;
-    const roomH = 2 * Math.min(cy - j.up, j.dn - cy) / 1.05;
-    let size = j.size;
-    const w1 = fo.pdf.widthOfTextAtSize(txt, 1) * (j.bold ? 1.03 : 1);
-    size = Math.max(Math.min(size, roomW / w1, roomH > 2 ? roomH : size), l.fs * 0.5);
+    // 粗體的字比較寬（字距加大、筆畫加粗），算寬度時一起算進去；左右再各留一點空，不碰到框線
+    const pad = 1, roomW = (j.center ? j.right - j.left : j.right - g.x0) - 2 * pad, cy = (l.top + l.bot) / 2;
+    const roomH = 2 * Math.min(cy - j.up, j.dn - cy) / (j.bold ? 1.15 : 1.05);
+    const w1 = fo.pdf.widthOfTextAtSize(txt, 1) * (j.bold ? 1.03 : 1) + (j.bold ? 0.06 : 0);
+    let size = Math.min(j.size, roomW / w1, roomH > 2 ? roomH : j.size);
+    if (size < l.fs * 0.5) size = Math.min(l.fs, roomW / w1); // 空間真的太小：寧可比原本小，也不要超出格子
     const w = w1 * size;
-    const x = j.center ? (j.left + j.right) / 2 - w / 2 : g.x0, base = cy + size * 0.36;
-    const c = [P(g.x0 - 0.5, l.top - 0.5), P(g.x1 + 0.5, l.bot + 0.5)];
-    page.drawRectangle({x: Math.min(c[0][0], c[1][0]), y: Math.min(c[0][1], c[1][1]), width: Math.abs(c[1][0] - c[0][0]), height: Math.abs(c[1][1] - c[0][1]), color: rgb(1, 1, 254 / 255)});
+    const x = (j.center ? (j.left + j.right) / 2 - w / 2 : g.x0) + (j.bold ? size * 0.03 : 0), base = cy + size * 0.36;
+    // 蓋掉原本的字：只蓋字的範圍，不碰到表格的線；有底色的格子用同一個底色
+    const mx0 = Math.max(g.x0 - 0.5, j.left - 1.2), mx1 = Math.min(g.x1 + 0.5, j.right + 1.2), my0 = Math.max(l.top - 0.5, j.up + 0.4), my1 = Math.min(l.bot + 0.5, j.dn - 0.4);
+    const c = [P(mx0, my0), P(mx1, my1)], rect = {x: Math.min(c[0][0], c[1][0]), y: Math.min(c[0][1], c[1][1]), width: Math.abs(c[1][0] - c[0][0]), height: Math.abs(c[1][1] - c[0][1])};
+    const bgc = j.bg ? rgb(parseInt(j.bg.slice(0, 2), 16) / 255, parseInt(j.bg.slice(2, 4), 16) / 255, parseInt(j.bg.slice(4, 6), 16) / 255) : rgb(1, 1, 1);
+    page.drawRectangle({...rect, color: bgc});
+    page.drawRectangle({...rect, color: rgb(1, 1, 254 / 255), opacity: 0}); // 看不到的記號：重建 Word 時知道這裡原本的字被換掉了
     const o0 = P(x, base), e0 = P(x + 1, base), ang = Math.atan2(e0[1] - o0[1], e0[0] - o0[0]) * 180 / Math.PI;
     const run = fo.fk.layout(txt), s = size / fo.fk.unitsPerEm;
     let gx = 0, d = '';
@@ -1403,7 +1410,7 @@ async function pdfScan(pg) {
   const P = (x, y) => U.applyTransform(U.applyTransform([x, y], ctm), vp.transform);
   const inPage = (a, b) => Math.max(a[0], b[0]) > -1 && Math.min(a[0], b[0]) < W + 1 && Math.max(a[1], b[1]) > -1 && Math.min(a[1], b[1]) < H + 1;
   const addLine = (a, b, w, col = sc) => {
-    if (!inPage(a, b)) return;
+    if (!inPage(a, b) || /^FFFFF[EF]$/.test(col)) return; // 白色的細長方塊（蓋字用的）不是線
     const clamp = p => [Math.max(0, Math.min(W, p[0])), Math.max(0, Math.min(H, p[1]))];
     a = clamp(a); b = clamp(b);
     if (Math.abs(a[1] - b[1]) < 0.8 && Math.abs(a[0] - b[0]) > 2) segs.push({h: true, y: (a[1] + b[1]) / 2, a: Math.min(a[0], b[0]), b: Math.max(a[0], b[0]), w, col});

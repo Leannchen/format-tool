@@ -55,7 +55,6 @@
     <circle cx="700" cy="70" r="14" opacity="0.18"/>
     <circle cx="880" cy="380" r="12" opacity="0.14"/>
   </g>
-  <rect x="26" y="26" width="972" height="972" rx="186" fill="none" stroke="url(#rim)" stroke-width="7"/>
 
   <!-- A4 資料夾 -->
   <g filter="url(#drop)">

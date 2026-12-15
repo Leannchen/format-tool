@@ -69,6 +69,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .ori button{flex:1;min-height:40px;padding:4px 2px;font-size:13px;border:0;border-radius:0;font-weight:600}
 .ori button+button{border-left:1px solid var(--line)}
 .ori button[aria-pressed=true]{background:var(--deep);color:#fff}
+.ori span{display:flex;align-items:center;padding:0 7px;font-size:12px;font-weight:700;color:var(--mute);border-right:1px solid var(--line);white-space:nowrap}
+#stage .xl.vert td,#stage .xl.vert th{writing-mode:vertical-rl}
+#stage .vt,#stage .vt *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important}
+#stage .vt *::before,#stage .vt *::after{color:#000!important;-webkit-text-fill-color:#000!important}
 :root[data-theme=dark] .ori button[aria-pressed=true]{background:var(--sky);color:#10223a}
 figure{margin:0}
 .sheet{position:relative;background:#fff;box-shadow:0 1px 2px rgba(16,34,58,.25),0 6px 18px rgba(16,34,58,.12)}
@@ -126,6 +130,13 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 <label>內文<select id="fsB"><option value="">照原檔</option><option value="10">10 pt</option><option value="10.5">10.5 pt</option><option value="11">11 pt</option><option value="12">12 pt</option><option value="13">13 pt</option><option value="14">14 pt</option><option value="16">16 pt</option></select></label>
 </div>
 <p class="hint">程式會依原檔字的大小，自動分出大標、中標、內文。選「照原檔」就不改。</p>
+<div class="m3" id="gap">
+<label>行距<select id="lsp"><option value="">照原檔</option><option value="1">單行</option><option value="1.15">1.15 倍</option><option value="1.5">1.5 倍</option><option value="2">2 倍</option></select></label>
+<label>段落間距<select id="psp"><option value="">照原檔</option><option value="0">0 pt</option><option value="3">3 pt</option><option value="6">6 pt</option><option value="12">12 pt</option><option value="18">18 pt</option></select></label>
+<label>字距<select id="csp"><option value="">照原檔</option><option value="0">標準</option><option value="0.5">0.5 pt</option><option value="1">1 pt</option><option value="2">2 pt</option><option value="3">3 pt</option></select></label>
+</div>
+<p class="hint">段落間距是每一段結束後空多少；字距是同一行字和字之間再加多少。</p>
+<label class="f">文字方向（Word、Excel 檔）<select id="tdir"><option value="">橫排（照原檔）</option><option value="v">直排（由上而下，一行一行由右往左）</option></select></label>
 <label class="chk"><input type="checkbox" id="just" checked><span>文字左右對齊<br><small style="color:var(--mute)">一段字換行後，上下每一行的左右兩邊都切齊（置中、靠右的標題不變）</small></span></label>
 <div class="f" style="font-weight:600;font-size:15px;margin-bottom:6px">邊界（mm）</div>
 <div class="m4">
@@ -147,7 +158,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 
 <section id="out">
 <h2>結果</h2>
-<div id="bar"><span id="stat">還沒有檔案</span><button id="vAll" type="button" disabled>預覽成品</button><button class="go" id="dlAll" disabled>下載合併 PDF</button><button id="dlWord" disabled>下載合併 Word</button></div>
+<div id="bar"><span id="stat">還沒有檔案</span><button id="vAll" type="button" disabled>預覽成品</button><button class="go" id="dlAll" disabled>下載合併 PDF</button><button id="dlWord" disabled>下載合併 Word（可編輯）</button><button id="dlWordImg" disabled>合併 Word（不可改，版面最準）</button></div>
 <p id="msg"></p>
 <div id="bookbar" class="book" hidden>
 <p id="bookq"></p>
@@ -183,7 +194,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 const $ = s => document.querySelector(s);
 const MM = 72 / 25.4;
 const PAPERS = {A4:[210,297],A3:[297,420],A5:[148,210],B5:[182,257],B4:[257,364],Letter:[215.9,279.4]};
-const IDS = ['paper','orient','font','mt','mb','ml','mr','mlink','trim','fit','valign','fname','ro','book','bpos','bafter','bsheet','fsH1','fsH2','fsB','just'];
+const IDS = ['paper','orient','font','mt','mb','ml','mr','mlink','trim','fit','valign','fname','ro','book','bpos','bafter','bsheet','fsH1','fsH2','fsB','just','lsp','psp','csp','tdir'];
 const items = [];
 let book = {N: 0, k: 0, at: 0, blanks: []};
 let uid = 0, merged = null, running = false, again = false, timer = 0, dl = null;
@@ -260,6 +271,11 @@ async function load(it) {
     if (it.kind === 'docx') {
       await need('zip'); await need('docx');
       await docx.renderAsync(it.file, box, box, {inWrapper: false, breakPages: true, ignoreWidth: false, ignoreHeight: false, renderHeaders: false, renderFooters: false, useBase64URL: true, experimental: true});
+      // Word 的項目符號常用 Symbol／Wingdings 字型的特殊編碼，網頁字型顯示成方框，換成一般的符號
+      const SYM = {b7: '•', a7: '▪', a8: '□', '6c': '●', '6e': '■', '71': '❑', '75': '◆', '76': '❖', d8: '➢', fc: '✓', e8: '➔', a1: '○', b2: '◇', f0: '⇨', '2d': '–', be: '—', '6f': '□', '70': '◻', a9: '◉'};
+      const sym = h => SYM[h.toLowerCase()] || '•';
+      for (const st of box.querySelectorAll('style'))
+        st.textContent = st.textContent.replace(/\\f0([0-9a-f]{2})\s?/gi, (m, h) => sym(h)).replace(/[\uf000-\uf0ff]/g, c => sym(c.charCodeAt(0).toString(16).slice(-2)));
       for (const el of box.querySelectorAll('section.docx')) it.parts.push({el, name: ''});
     } else {
       await need('xlsx');
@@ -318,13 +334,17 @@ function sizeInit(el, xl) {
     for (const e of [p, ...p.querySelectorAll('*')]) {
       const cs = getComputedStyle(e), fs = parseFloat(cs.fontSize) || 0;
       e.dataset.fs0 = fs; e.dataset.lh0 = cs.lineHeight === 'normal' ? '' : parseFloat(cs.lineHeight) || '';
+      e.dataset.ls0 = parseFloat(cs.letterSpacing) || 0;
       if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) sz = Math.max(sz, fs);
     }
     p.dataset.sz = sz || parseFloat(p.dataset.fs0) || 16;
+    const pc = getComputedStyle(p);
+    p.dataset.mt0 = parseFloat(pc.marginTop) || 0; p.dataset.mb0 = parseFloat(pc.marginBottom) || 0;
     const k = Math.round(p.dataset.sz * 2) / 2;
     w[k] = (w[k] || 0) + p.textContent.trim().length;
   }
   const body = +Object.entries(w).sort((x, y) => y[1] - x[1])[0]?.[0] || 16;
+  el.dataset.body = body;
   for (const p of ps) {
     const c = p.className + ' ' + p.tagName, sz = +p.dataset.sz;
     p.dataset.tier = /title|heading-?1\b|\bH1\b/i.test(c) || sz >= body * 1.4 ? 1
@@ -345,14 +365,25 @@ function alignApply(el, on) {
 // 把選的字級套上去；s0 是這份檔案印出來的縮放比例，用來換算成實際 pt
 function sizeApply(el, o, s0) {
   const t = [o.fsB, o.fsH1, o.fsH2].map(v => parseFloat(v) || 0);
-  if (!t.some(Boolean) && !el.dataset.fsOn) return false;
+  const lm = parseFloat(o.lsp) || 0, pg = o.psp === '' ? null : parseFloat(o.psp) || 0, cg = o.csp === '' ? null : parseFloat(o.csp) || 0;
+  if (!t.some(Boolean) && !lm && pg == null && cg == null && !el.dataset.fsOn) return false;
   el.dataset.fsOn = '1';
+  const px = pt => pt / (0.75 * s0); // 印出來的 pt 換成畫面上的 px
+  const set = (e, k, v) => v == null ? e.style.removeProperty(k) : e.style.setProperty(k, v, 'important');
   for (const p of el.querySelectorAll('.fsp')) {
-    const want = t[+p.dataset.tier], f = want ? want / (0.75 * s0) / +p.dataset.sz : 1;
+    // 標題選「照原檔」但內文有改時，標題跟內文等比例放大縮小，維持比內文大
+    const want = t[+p.dataset.tier], f = want ? px(want) / +p.dataset.sz : t[0] ? px(t[0]) / +el.dataset.body : 1;
+    // 行距：Word 的「單行」約等於字高的 1.3 倍
+    const lh = lm ? +p.dataset.sz * f * 1.3 * lm : 0;
     for (const e of [p, ...p.querySelectorAll('*')]) {
       if (!e.dataset.fs0) continue;
-      e.style.setProperty('font-size', e.dataset.fs0 * f + 'px', 'important');
-      if (e.dataset.lh0) e.style.setProperty('line-height', e.dataset.lh0 * f + 'px', 'important');
+      set(e, 'font-size', e.dataset.fs0 * f + 'px');
+      set(e, 'line-height', lh ? lh + 'px' : e.dataset.lh0 ? e.dataset.lh0 * f + 'px' : null);
+      set(e, 'letter-spacing', cg != null ? px(cg) + 'px' : +e.dataset.ls0 ? e.dataset.ls0 + 'px' : null);
+    }
+    if (p.dataset.mt0 != null) {
+      set(p, 'margin-top', (pg != null ? 0 : +p.dataset.mt0) + 'px');
+      set(p, 'margin-bottom', (pg != null ? px(pg) : +p.dataset.mb0) + 'px');
     }
   }
   return true;
@@ -382,6 +413,127 @@ function blank(cv, lo, hi) {
   for (let y = hi; y >= lo; y--) if (ok(y) && ok(y - 1) && ok(y + 1)) return y;
   return -1;
 }
+// 直排用：在圖上找「整欄空白」（兩行直排字之間），從 lo 往右找到 hi，找不到回傳 -1
+function blankCol(cv, lo, hi) {
+  const w = cv.width, h = cv.height, d = cv.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, w, h).data;
+  const dark = new Uint8Array(w * h), row = new Uint32Array(h);
+  for (let i = 0, j = 0; j < w * h; i += 4, j++) if (d[i] < 225 || d[i + 1] < 225 || d[i + 2] < 225) { dark[j] = 1; row[(j / w) | 0]++; }
+  const ok = x => { for (let y = 0; y < h; y++) if (dark[y * w + x] && row[y] < w * 0.9) return false; return true; };
+  lo = Math.max(1, Math.floor(lo)); hi = Math.min(w - 2, Math.floor(hi));
+  for (let x = lo; x <= hi; x++) if (ok(x) && ok(x - 1) && ok(x + 1)) return x;
+  return -1;
+}
+// 直排：把整份 Word 改成由上而下、由右往左，再從右邊一頁一頁切
+function vertSet(el, on, colH) {
+  if (on) {
+    if (el.dataset.st0 == null) el.dataset.st0 = el.getAttribute('style') || '';
+    el.dataset.vert = '1';
+    el.style.setProperty('writing-mode', 'vertical-rl', 'important');
+    el.style.setProperty('width', 'max-content', 'important');
+    el.style.setProperty('min-width', '0', 'important');
+    el.style.setProperty('height', colH + 'px', 'important');
+    el.style.setProperty('min-height', '0', 'important');
+    for (const p of el.querySelectorAll('.fsp')) {
+      if (p.dataset.mlI == null) { p.dataset.mlI = p.style.getPropertyValue('margin-left'); p.dataset.mrI = p.style.getPropertyValue('margin-right'); }
+      // 原本的段前段後（上下）在直排時變成右邊、左邊
+      const mt = p.style.getPropertyValue('margin-top') || getComputedStyle(p).marginTop, mb = p.style.getPropertyValue('margin-bottom') || getComputedStyle(p).marginBottom;
+      p.style.setProperty('margin-right', mt, 'important'); p.style.setProperty('margin-left', mb, 'important');
+      p.style.setProperty('margin-top', '0', 'important'); p.style.setProperty('margin-bottom', '0', 'important');
+    }
+  } else if (el.dataset.vert) {
+    delete el.dataset.vert;
+    el.setAttribute('style', el.dataset.st0 || '');
+    for (const p of el.querySelectorAll('.fsp')) if (p.dataset.mlI != null) {
+      p.style.removeProperty('margin-left'); p.style.removeProperty('margin-right');
+      if (p.dataset.mlI) p.style.setProperty('margin-left', p.dataset.mlI);
+      if (p.dataset.mrI) p.style.setProperty('margin-right', p.dataset.mrI);
+      p.style.setProperty('margin-top', (p.dataset.mt0 || 0) + 'px', 'important'); p.style.setProperty('margin-bottom', (p.dataset.mb0 || 0) + 'px', 'important');
+    }
+  }
+}
+// 直排的字自己畫：截圖程式不支援直排，先讓瀏覽器排好每個字的位置，再一個字一個字畫上去
+const VFORM = {'，':'︐','。':'︒','、':'︑','：':'︓','；':'︔','！':'︕','？':'︖','「':'﹁','」':'﹂','『':'﹃','』':'﹄','（':'︵','）':'︶','〈':'︿','〉':'﹀','《':'︽','》':'︾','【':'︻','】':'︼','〔':'︹','〕':'︺','｛':'︷','｝':'︸','—':'︱','…':'︙','─':'│','～':'≀'};
+const UPRIGHT = /[ᄀ-ᇿ⺀-⿿　-〿぀-鿿가-힯豈-﫿︐-﹏＀-￯①-⓿■-➿]|[\ud83c-\ud83e][\udc00-\udfff]|[\ud840-\ud87f][\udc00-\udfff]/;
+function vchars(el, r) {
+  const out = [], tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), rg = document.createRange();
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+    const pe = n.parentElement; if (!pe) continue;
+    const cs = getComputedStyle(pe);
+    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, color = cs.color, t = n.textContent;
+    for (let i = 0; i < t.length;) {
+      const cp = t.codePointAt(i), len = cp > 0xffff ? 2 : 1, ch = t.slice(i, i + len);
+      if (!/\s/.test(ch)) {
+        rg.setStart(n, i); rg.setEnd(n, i + len);
+        const q = rg.getBoundingClientRect();
+        if (q.width > 0 && q.height > 0) out.push({ch, x: q.left - r.left, y: q.top - r.top, w: q.width, h: q.height, font, color, p: pe.closest('.fsp')});
+      }
+      i += len;
+    }
+  }
+  // 項目符號（Word 的 • 等）是用 CSS 畫的，不在文字裡：放在每段第一個字的上方
+  for (const p of el.querySelectorAll('.fsp')) {
+    const c = getComputedStyle(p, '::before').content || '';
+    if (!c || c === 'none' || c === 'normal' || /counter/.test(c)) continue;
+    const t = c.replace(/^"|"$/g, '').replace(/\\9|\t/g, '').trim();
+    const first = out.find(q => q.p === p);
+    if (!t || !first) continue;
+    const fs = parseFloat(getComputedStyle(p).fontSize) || 16;
+    out.push({ch: [...t][0], x: first.x, y: first.y - fs * 1.4, w: first.w, h: first.h, font: first.font, color: first.color});
+  }
+  return out;
+}
+function vpaint(cv, chars, x0, x1, y0) {
+  const ctx = cv.getContext('2d');
+  ctx.save(); ctx.setTransform(2, 0, 0, 2, -2 * x0, -2 * y0);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const c of chars) {
+    const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+    if (cx < x0 || cx >= x1) continue;
+    ctx.font = c.font; ctx.fillStyle = c.color;
+    const v = VFORM[c.ch];
+    if (v || UPRIGHT.test(c.ch)) ctx.fillText(v || c.ch, cx, cy);
+    else { ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 2); ctx.fillText(c.ch, 0, 0); ctx.restore(); }
+  }
+  ctx.restore();
+}
+async function vflow(it, o, part, g, out) {
+  const L0 = paper(o, o.orient === 'auto' ? g.land : o.orient === 'landscape');
+  const step = g.cw, colH = g.cw * L0.bh / L0.bw;
+  vertSet(g.el, true, colH + g.pt + g.pb);
+  const el = g.el, r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, top = parseFloat(cs.paddingTop) || 0;
+  const chars = vchars(el, r);
+  // 懸掛縮排的第一行會超出上緣，拍照範圍要包含進去
+  const y0 = Math.max(0, Math.min(top, ...chars.map(c => c.y - 2))), y1 = Math.max(top + colH, ...chars.map(c => c.y + c.h + 2));
+  // 每個字佔的左右範圍：切點不能落在任何一個字裡面
+  const spans = chars.map(c => [c.x - 1, c.x + c.w + 1]);
+  const safeX = (lo, hi) => {
+    let c = lo;
+    for (let k = 0; k < 400; k++) { const hit = spans.filter(([a, b]) => a < c && b > c); if (!hit.length) return c; c = Math.max(...hit.map(v => v[1])); if (c >= hi - 1) return lo; }
+    return lo;
+  };
+  for (let xr = r.width - pr; xr > pl + 1;) {
+    const x0 = xr - step <= pl ? pl : safeX(xr - step, xr);
+    $('#stat').textContent = `處理中：${it.file.name}（第 ${out.length + 1} 頁，直排）`;
+    // 框線、圖片照拍（字先隱藏），字再自己畫上去
+    el.classList.add('vt');
+    let cv;
+    try { cv = await shot(el, r, x0, y0, xr - x0, y1 - y0); } finally { el.classList.remove('vt'); }
+    vpaint(cv, chars, x0, xr, y0);
+    const cut = 0;
+    xr = x0;
+    const f = ink(cv); if (!f) continue;
+    // 直排從右邊開始：每頁固定寬度，內容靠右
+    const full = document.createElement('canvas');
+    full.width = Math.round(step * 2); full.height = cv.height;
+    const fx = full.getContext('2d'); fx.fillStyle = '#fff'; fx.fillRect(0, 0, full.width, full.height);
+    fx.drawImage(cv, cut, 0, cv.width - cut, cv.height, full.width - (cv.width - cut), 0, cv.width - cut, cv.height);
+    cv.width = cv.height = 0;
+    const img = await crop(full, [0, 0, full.width, full.height]);
+    out.push({it, img, png: true, flow: true, land: L0.pw > L0.ph, name: part.name, cw: step * 0.75, ch: (y1 - y0) * 0.75, ih: (y1 - y0) * 0.75});
+  }
+}
 async function shot(el, r, x, y, w, h, k = 2) {
   return html2canvas(el, {scale: k, backgroundColor: '#ffffff', logging: false, x, y, width: w, height: h,
     windowWidth: Math.max(innerWidth, Math.ceil(r.width) + 40)});
@@ -402,10 +554,12 @@ function inkRight(el, r, pl) {
 }
 
 async function flow(it, o) {
+  if (it.kind === 'xlsx') for (const part of it.parts) part.el.classList.toggle('vert', o.tdir === 'v');
   if (it.one && it.kind === 'xlsx') return whole(it, o);
   const out = [];
   await fonts(it.box, o);
   for (const part of it.parts) {
+    if (it.kind === 'docx') vertSet(part.el, false);
     let g = measure(it, part, o);
     // 照原檔分頁：先在原本的排版找出每一頁的結尾，記住是哪個段落，改字級後再找回來
     const orig = it.one && g.pagePx > 0 ? g.pagePx - g.pt - g.pb : 0;
@@ -424,6 +578,7 @@ async function flow(it, o) {
     if (it.kind === 'docx') alignApply(g.el, o.just);
     const L0 = paper(o, o.orient === 'auto' ? g.land : o.orient === 'landscape');
     if (sizeApply(g.el, o, L0.bw / (g.cw * 0.75))) g = measure(it, part, o);
+    if (it.kind === 'docx' && o.tdir === 'v') { await vflow(it, o, part, g, out); continue; }
     const {el, r, pl, pt, cw, end0, land} = g;
     const pick = cutter(el, r);
     const W = Math.max(cw, Math.min(inkRight(el, r, pl), cw * 1.5));
@@ -452,7 +607,8 @@ async function flow(it, o) {
     for (let y = pt; y < end0 - 1;) {
       const mode = (it.ori || {})[out.length] || o.orient;
       const L = paper(o, mode === 'auto' ? land : mode === 'landscape');
-      const step = W * L.bh / L.bw;
+      // 內容轉 90 度的頁面，切下來的長度要配合轉過去的版面
+      const step = ((it.rot || {})[out.length] || 0) % 180 ? W * L.bw / L.bh : W * L.bh / L.bw;
       const last = y + step >= end0;
       $('#stat').textContent = `處理中：${it.file.name}（第 ${out.length + 1} 頁）`;
       const cv = await shot(el, r, pl, y, W, Math.min(step, end0 - y));
@@ -472,7 +628,24 @@ async function flow(it, o) {
 }
 const sizeOn = o => !!(parseFloat(o.fsH1) || parseFloat(o.fsH2) || parseFloat(o.fsB));
 
+// 把一頁的內容轉 r 度（順時針）：圖片類記住原本寬高，PDF 頁直接加到頁面旋轉角度
+function rotU(u, r) {
+  if (!r) return u;
+  if (u.img) {
+    const ih = u.ih || u.ch, sw = r % 180;
+    return {...u, xr: r, flow: false, top: false, iw0: u.cw, ih0: ih, ih: undefined, cw: sw ? ih : u.cw, ch: sw ? u.cw : ih, fw: sw ? undefined : u.fw};
+  }
+  const T = (u.rot + r) % 360;
+  return {...u, rot: T, cw: T % 180 ? u.h : u.w, ch: T % 180 ? u.w : u.h};
+}
 async function drawUnit(doc, page, it, u, bx, by, s) {
+  if (u.img && u.xr) {
+    const im = u.png ? await doc.embedPng(u.img) : await doc.embedJpg(u.img);
+    const W = u.iw0 * s, H = u.ih0 * s;
+    const [x, y, a] = {90: [bx, by + W, -90], 180: [bx + W, by + H, 180], 270: [bx + H, by, 90]}[u.xr];
+    page.drawImage(im, {x, y, width: W, height: H, rotate: degrees(a)});
+    return;
+  }
   if (u.img) {
     const im = u.png ? await doc.embedPng(u.img) : await doc.embedJpg(u.img);
     const h = (u.ih || u.ch) * s;
@@ -514,7 +687,7 @@ const units = units0;
 
 async function units0(it, o) {
   const trim = o.trim;
-  const key = it.parts ? [trim, !!it.one, o.font, o.fsH1, o.fsH2, o.fsB, o.just, o.paper, o.orient, o.mt, o.mb, o.ml, o.mr, JSON.stringify(it.ori || {})].join('|') : String(trim);
+  const key = it.parts ? [trim, !!it.one, o.font, o.fsH1, o.fsH2, o.fsB, o.just, o.lsp, o.psp, o.csp, o.tdir, o.paper, o.orient, o.mt, o.mb, o.ml, o.mr, JSON.stringify(it.ori || {}), JSON.stringify(it.rot || {})].join('|') : String(trim);
   if (it.u && it.u[key]) return it.u[key];
   if (it.parts) return (it.u = {[key]: await flow(it, o)})[key];
   it.u = it.u || {};
@@ -599,17 +772,21 @@ async function build() {
       }
     }
     if (!all.length) { merged = null; render(o); return; }
-    for (const it of items.filter(it => !it.err && it.us)) it.us.forEach((u, k) => { u.L = layout(u, o, (it.ori || {})[k]); });
-    const same = Math.min(...all.map(u => u.L.fit));
+    // 內容旋轉：用轉過之後的寬高來排版
+    for (const it of items.filter(it => !it.err && it.us)) {
+      it.ue = it.us.map((u, k) => rotU(u, (it.rot || {})[k] || 0));
+      it.ue.forEach((u, k) => { u.L = layout(u, o, (it.ori || {})[k]); });
+    }
+    const same = Math.min(...items.filter(it => !it.err && it.ue).flatMap(it => it.ue).map(u => u.L.fit));
     // 照原檔分頁的 Word：同一份檔案每頁用同一個比例，字的大小才會一致
     for (const it of items.filter(it => !it.err && it.us)) {
-      const g = it.us.filter(u => u.grp);
+      const g = it.ue.filter(u => u.grp);
       if (g.length > 1) { const f = Math.min(...g.map(u => u.L.fit)); g.forEach(u => { u.L.fit = f; }); }
     }
     const m = await PDFDocument.create();
     for (const it of items.filter(it => !it.err)) {
       const doc = await PDFDocument.create();
-      for (const u of it.us) {
+      for (const u of it.ue) {
         const {pw, ph, bw, bh, fit} = u.L;
         const s = o.fit === 'same' ? same : o.fit === 'shrink' ? Math.min(fit, 1) : fit;
         const W = u.cw * s, H = u.ch * s;
@@ -654,7 +831,7 @@ async function render(o) {
       (it.kind === 'docx' ? `<button data-a="word" ${dl ? '' : 'disabled'}>Word</button>` : '') +
       (it.kind === 'xlsx' && /\.xls[xm]$/i.test(it.file.name) ? `<button data-a="excel" ${dl ? '' : 'disabled'}>Excel</button>` : '')) +
     `<button data-a="rm">移除</button></li>`).join('');
-  $('#dlAll').disabled = $('#dlWord').disabled = $('#dlBook').disabled = !(dl && merged);
+  $('#dlAll').disabled = $('#dlWord').disabled = $('#dlWordImg').disabled = $('#dlBook').disabled = !(dl && merged);
   $('#vAll').disabled = $('#vBook').disabled = !merged;
   if (!merged) {
     $('#stat').textContent = '還沒有檔案';
@@ -676,7 +853,7 @@ async function render(o) {
   if (!dl) say('預覽已更新。下載需要在 claude.ai 上開啟這個頁面。');
   const doc = await pdfjsLib.getDocument({data: merged.slice(), isEvalSupported: false}).promise;
   const names = live.flatMap(it => it.us.map((u, k) => it.file.name + (u.name ? `・${u.name}` : '') + (it.us.length > 1 ? `　第 ${k + 1} 頁` : '')));
-  const refs = live.flatMap(it => it.us.map((u, k) => [it.id, k, (it.ori || {})[k] || '']));
+  const refs = live.flatMap(it => it.us.map((u, k) => [it.id, k, (it.ori || {})[k] || '', String((it.rot || {})[k] || 0)]));
   for (const b of book.blanks) { names.splice(b, 0, '空白頁（補成小冊子）'); refs.splice(b, 0, null); }
   const show = Math.min(doc.numPages, 60);
   const grid = $('#grid');
@@ -695,12 +872,17 @@ async function render(o) {
     const cap = document.createElement('figcaption');
     cap.textContent = names[p - 1] || '';
     if (!refs[p - 1]) { fig.append(sh, cap); grid.append(fig); continue; }
-    const [iid, k, cur] = refs[p - 1];
+    const [iid, k, cur, rot] = refs[p - 1];
+    // 紙張方向與內容旋轉分開設定
     const seg = document.createElement('div');
     seg.className = 'ori';
-    seg.innerHTML = [['', '依設定'], ['portrait', '直式'], ['landscape', '橫式']]
+    seg.innerHTML = '<span>紙張</span>' + [['', '依設定'], ['portrait', '直式'], ['landscape', '橫式']]
       .map(([v, t]) => `<button type="button" data-i="${iid}" data-k="${k}" data-v="${v}" aria-pressed="${cur === v}">${t}</button>`).join('');
-    fig.append(sh, cap, seg);
+    const seg2 = document.createElement('div');
+    seg2.className = 'ori';
+    seg2.innerHTML = '<span>內容</span>' + [['0', '不轉'], ['90', '右轉'], ['270', '左轉'], ['180', '倒轉']]
+      .map(([v, t]) => `<button type="button" data-i="${iid}" data-k="${k}" data-r="${v}" aria-pressed="${rot === v}" aria-label="內容${t}">${t}</button>`).join('');
+    fig.append(sh, cap, seg, seg2);
     grid.append(fig);
     await pg.render({canvasContext: cv.getContext('2d'), viewport: vp}).promise;
   }
@@ -761,6 +943,196 @@ async function pagesToDocx(bytes) {
   const out = await zip.generateAsync({type: 'blob', compression: 'DEFLATE'});
   render(opts());
   return out;
+}
+
+
+// 合併成可編輯的 Word：Word 檔保留文字與格式，Excel 轉成 Word 表格，PDF 和圖片放成整頁圖片
+const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const RT = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+const NSD = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="${R_NS}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" mc:Ignorable="w14 wp14 w15"`;
+const MIME = {png: 'image/png', jpeg: 'image/jpeg', jpg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff', emf: 'image/x-emf', wmf: 'image/x-wmf', svg: 'image/svg+xml', webp: 'image/webp'};
+const twip = mm => Math.round(mm * 1440 / 25.4);
+function sectXml(o, land, zero) {
+  let [pw, ph] = PAPERS[o.paper]; if (land) [pw, ph] = [ph, pw];
+  const m = zero ? {t: 0, b: 0, l: 0, r: 0} : {t: twip(o.m.t / MM), b: twip(o.m.b / MM), l: twip(o.m.l / MM), r: twip(o.m.r / MM)};
+  return `<w:sectPr><w:pgSz w:w="${twip(pw)}" w:h="${twip(ph)}"${land ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${m.t}" w:right="${m.r}" w:bottom="${m.b}" w:left="${m.l}" w:header="${zero ? 0 : 720}" w:footer="${zero ? 0 : 720}" w:gutter="0"/></w:sectPr>`;
+}
+const runXml = (text, hp) => `<w:r>${hp ? `<w:rPr><w:sz w:val="${hp}"/><w:szCs w:val="${hp}"/></w:rPr>` : ''}<w:t xml:space="preserve">${esc(text)}</w:t></w:r>`;
+// Excel 工作表轉成 Word 表格（合併儲存格也照做）
+function tableXml(tbl, o) {
+  const hp = Math.round((parseFloat(o.fsB) || 10.5) * 2);
+  const para = t => `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>${t ? t.split('\n').map((l, i) => (i ? '<w:r><w:br/></w:r>' : '') + runXml(l, hp)).join('') : ''}</w:p>`;
+  const tc = (t, span, vm) => `<w:tc><w:tcPr>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}${vm === 'r' ? '<w:vMerge w:val="restart"/>' : vm === 'c' ? '<w:vMerge/>' : ''}${o.tdir === 'v' ? '<w:textDirection w:val="tbRl"/>' : ''}</w:tcPr>${para(t)}</w:tc>`;
+  const carry = [], rows = [];
+  let ncol = 0;
+  for (const tr of tbl.rows) {
+    const cells = [...tr.cells], out = [];
+    let c = 0, i = 0;
+    for (let guard = 0; guard < 2000; guard++) {
+      if (carry[c] && carry[c].left > 0) { out.push(tc('', carry[c].span, 'c')); carry[c].left--; c += carry[c].span; continue; }
+      if (i >= cells.length) {
+        const nx = carry.findIndex((v, k) => k > c && v && v.left > 0);
+        if (nx < 0) break;
+        while (c < nx) { out.push(tc('', 1)); c++; }
+        continue;
+      }
+      const td = cells[i++], cs = td.colSpan || 1, rs = td.rowSpan || 1;
+      out.push(tc(td.innerText != null ? td.innerText.trim() : td.textContent.trim(), cs, rs > 1 ? 'r' : ''));
+      if (rs > 1) carry[c] = {left: rs - 1, span: cs};
+      c += cs;
+    }
+    ncol = Math.max(ncol, c);
+    rows.push(`<w:tr>${out.join('')}</w:tr>`);
+  }
+  const b = k => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="808080"/>`;
+  return {ncol, xml: `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b).join('')}</w:tblBorders><w:tblLayout w:type="autofit"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${'<w:gridCol/>'.repeat(Math.max(1, ncol))}</w:tblGrid>${rows.join('')}</w:tbl>`};
+}
+async function mergeWord(o) {
+  await need('zip');
+  const live = items.filter(it => !it.err && it.us);
+  const out = new JSZip(), rels = [], styles = [], absN = [], nums = [], blocks = [], exts = new Set();
+  const C = {rid: 0, pid: 1000, nAbs: 0, nNum: 0, first: true, defaults: ''};
+  const addRel = (type, target, ext) => { const id = 'rIdM' + (++C.rid); rels.push(`<Relationship Id="${id}" Type="${RT}${type}" Target="${esc(target)}"${ext ? ' TargetMode="External"' : ''}/>`); return id; };
+  for (let k = 0; k < live.length; k++) {
+    const it = live[k];
+    $('#stat').textContent = `製作可編輯 Word：${it.file.name}`;
+    if (it.kind === 'docx') {
+      const z = await JSZip.loadAsync(await it.file.arrayBuffer());
+      const x = await parseX(z, 'word/document.xml');
+      const sx = z.file('word/styles.xml') ? await parseX(z, 'word/styles.xml') : null;
+      const nx = z.file('word/numbering.xml') ? await parseX(z, 'word/numbering.xml') : null;
+      const rx = z.file('word/_rels/document.xml.rels') ? await parseX(z, 'word/_rels/document.xml.rels') : null;
+      const pre = C.first ? '' : `f${k}_`, S = styleJc(sx), ids = new Set();
+      // 編號清單：重新編號，避免和其他檔案衝突
+      const absMap = {}, numMap = {};
+      if (nx) {
+        for (const an of [...nx.getElementsByTagNameNS(W_NS, 'abstractNum')]) {
+          const id = C.nAbs++; absMap[an.getAttributeNS(W_NS, 'abstractNumId')] = id;
+          an.setAttributeNS(W_NS, 'w:abstractNumId', id);
+          for (const e of [...an.getElementsByTagNameNS(W_NS, 'lvlPicBulletId')]) e.remove();
+          absN.push(ser(an).replace(/^<\?xml[^>]*>\s*/, ''));
+        }
+        for (const nm of [...nx.getElementsByTagNameNS(W_NS, 'num')]) {
+          const id = ++C.nNum; numMap[nm.getAttributeNS(W_NS, 'numId')] = id;
+          nm.setAttributeNS(W_NS, 'w:numId', id);
+          const ai = kid(nm, 'abstractNumId'); if (ai) ai.setAttributeNS(W_NS, 'w:val', absMap[ai.getAttributeNS(W_NS, 'val')] ?? 0);
+          nums.push(ser(nm).replace(/^<\?xml[^>]*>\s*/, ''));
+        }
+      }
+      const fixNum = root => { for (const e of [...root.getElementsByTagNameNS(W_NS, 'numId')]) { const v = e.getAttributeNS(W_NS, 'val'); if (v === '0') continue; if (numMap[v] != null) e.setAttributeNS(W_NS, 'w:val', numMap[v]); else e.parentNode.remove(); } };
+      // 樣式：第一份 Word 照用，之後的檔案樣式名稱加上前綴，各自保持原樣
+      if (sx) {
+        if (C.first) { const dd = kid(sx.documentElement, 'docDefaults'); if (dd) C.defaults = ser(dd).replace(/^<\?xml[^>]*>\s*/, ''); }
+        for (const st of [...sx.getElementsByTagNameNS(W_NS, 'style')]) ids.add(st.getAttributeNS(W_NS, 'styleId'));
+        for (const st of [...sx.getElementsByTagNameNS(W_NS, 'style')]) {
+          if (pre) {
+            st.setAttributeNS(W_NS, 'w:styleId', pre + st.getAttributeNS(W_NS, 'styleId'));
+            st.removeAttributeNS(W_NS, 'default');
+            for (const n of ['basedOn', 'next', 'link']) { const e = kid(st, n); if (e) { if (ids.has(e.getAttributeNS(W_NS, 'val'))) e.setAttributeNS(W_NS, 'w:val', pre + e.getAttributeNS(W_NS, 'val')); else e.remove(); } }
+            const nm = kid(st, 'name'); if (nm) nm.setAttributeNS(W_NS, 'w:val', nm.getAttributeNS(W_NS, 'val') + ` (${k + 1})`);
+          }
+          fixNum(st);
+          styles.push(ser(st).replace(/^<\?xml[^>]*>\s*/, ''));
+        }
+      }
+      // 版面、對齊、字級、間距先在這份檔案裡改好
+      fixWord(x, o); if (o.just) justWord(x, S); sizeWord(x, it, o); spaceWord(x, o); dirWord(x, o);
+      for (const n of ['footnoteReference', 'endnoteReference', 'commentRangeStart', 'commentRangeEnd', 'commentReference', 'dataBinding', 'headerReference', 'footerReference'])
+        for (const e of [...x.getElementsByTagNameNS(W_NS, n)]) (n === 'commentReference' || n.endsWith('noteReference')) && e.parentNode.localName === 'r' ? e.parentNode.remove() : e.remove();
+      for (const n of ['pStyle', 'rStyle', 'tblStyle', 'numStyle']) for (const e of [...x.getElementsByTagNameNS(W_NS, n)]) {
+        const v = e.getAttributeNS(W_NS, 'val');
+        if (!ids.has(v)) e.remove(); else if (pre) e.setAttributeNS(W_NS, 'w:val', pre + v);
+      }
+      if (pre && S.def) for (const p of [...x.getElementsByTagNameNS(W_NS, 'p')]) {
+        const pr = pPrOf(x, p); if (!kid(pr, 'pStyle')) { const e = put(x, pr, 'pStyle', PPR_ORDER); e.setAttributeNS(W_NS, 'w:val', pre + S.def); }
+      }
+      fixNum(x);
+      // 圖片與超連結：複製圖片、重新編號；其他沒辦法帶過來的物件（圖表等）拿掉
+      const rel = {};
+      for (const r of rx ? [...rx.documentElement.children] : []) rel[r.getAttribute('Id')] = {type: r.getAttribute('Type') || '', target: r.getAttribute('Target') || '', ext: r.getAttribute('TargetMode') === 'External'};
+      const done = {}, drop = [];
+      for (const el of [...x.getElementsByTagName('*')]) for (const at of [...el.attributes]) {
+        if (at.namespaceURI !== R_NS) continue;
+        const r = rel[at.value];
+        if (done[at.value]) { at.value = done[at.value]; continue; }
+        if (r && /\/image$/.test(r.type) && !r.ext) {
+          const path = 'word/' + r.target.replace(/^\/?word\//, '').replace(/^\//, '');
+          const f = z.file(path); if (!f) { drop.push(el); continue; }
+          const base = r.target.split('/').pop(), ext = (base.split('.').pop() || 'png').toLowerCase();
+          out.file(`word/media/m${k}_${base}`, await f.async('uint8array')); exts.add(ext);
+          at.value = done[at.value] = addRel('image', `media/m${k}_${base}`);
+        } else if (r && /\/hyperlink$/.test(r.type)) at.value = done[at.value] = addRel('hyperlink', r.target, true);
+        else drop.push(el);
+      }
+      for (const el of drop) {
+        let e = el; while (e && !['drawing', 'pict', 'object', 'hyperlink', 'altChunk'].includes(e.localName)) e = e.parentNode;
+        if (e && e.localName === 'hyperlink') { while (e.firstChild) e.parentNode.insertBefore(e.firstChild, e); e.remove(); }
+        else (e || el).remove();
+      }
+      for (const e of [...x.getElementsByTagName('wp:docPr')]) e.setAttribute('id', ++C.pid);
+      const body = kid(x.documentElement, 'body'), kids = [...body.children];
+      const last = kids[kids.length - 1]?.localName === 'sectPr' ? kids.pop() : null;
+      blocks.push({xml: kids.map(e => ser(e).replace(/^<\?xml[^>]*>\s*/, '')).join(''), sect: last ? ser(last).replace(/^<\?xml[^>]*>\s*/, '') : sectXml(o, false), tbl: kids[kids.length - 1]?.localName === 'tbl'});
+      C.first = false;
+    } else if (it.kind === 'xlsx') {
+      for (const part of it.parts) {
+        const tb = part.el.querySelector('table'); if (!tb) continue;
+        const {xml, ncol} = tableXml(tb, o);
+        const land = o.orient === 'landscape' || (o.orient === 'auto' && ncol > 7);
+        const title = it.parts.length > 1 && part.name ? `<w:p><w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr>${runXml(part.name, Math.round((parseFloat(o.fsH2) || 14) * 2))}</w:p>` : '';
+        blocks.push({xml: title + xml, sect: sectXml(o, land), tbl: true});
+      }
+    } else {
+      // PDF、圖片：照排好的版面，一頁一張圖
+      const doc = await pdfjsLib.getDocument({data: it.out.slice(), isEvalSupported: false}).promise;
+      for (let p = 1; p <= doc.numPages; p++) {
+        $('#stat').textContent = `製作可編輯 Word：${it.file.name}（第 ${p} 頁）`;
+        const pg = await doc.getPage(p), v1 = pg.getViewport({scale: 1}), vp = pg.getViewport({scale: 200 / 72});
+        const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+        const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+        await pg.render({canvasContext: ctx, viewport: vp}).promise;
+        const name = `media/pg${k}_${p}.jpeg`;
+        out.file('word/' + name, await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9))); exts.add('jpeg');
+        cv.width = cv.height = 0;
+        const id = addRel('image', name), dp = ++C.pid;
+        const cx = Math.round(v1.width * 12700), cy = Math.round((v1.height - 2) * 12700);
+        const pic = `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${dp}" name="圖片${dp}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${dp}" name="p.jpeg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+        blocks.push({img: `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="0" w:right="0" w:firstLine="0"/><w:jc w:val="left"/><!--S--></w:pPr>${pic}</w:p>`,
+          sect: sectXml(o, v1.width > v1.height, true).replace('<w:pgSz', '<w:pgSz').replace(/w:w="\d+" w:h="\d+"/, `w:w="${Math.round(v1.width * 20)}" w:h="${Math.round(v1.height * 20)}"`)});
+      }
+    }
+  }
+  // 每份檔案各自一節，從新的一頁開始
+  let body = '', final = '';
+  const sp = '<w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>';
+  blocks.forEach((b, i) => {
+    const last = i === blocks.length - 1;
+    if (b.img) { body += b.img.replace('<!--S-->', last ? '' : b.sect); if (last) final = b.sect; return; }
+    body += b.xml;
+    if (!last) body += `<w:p><w:pPr>${sp}<w:rPr><w:sz w:val="2"/></w:rPr>${b.sect}</w:pPr></w:p>`;
+    else { if (b.tbl) body += '<w:p/>'; final = b.sect; }
+  });
+  const name = (FONTS[o.font] || FONTS.ming).office;
+  const dx = new DOMParser().parseFromString(XHEAD + `<w:document ${NSD}><w:body>${body}${final}</w:body></w:document>`, 'application/xml');
+  if (dx.getElementsByTagName('parsererror').length) throw new Error('合併時內容無法解析');
+  spaceWord(dx, o); fontWord(dx, name);
+  const defaults = C.defaults || '<w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-US" w:eastAsia="zh-TW"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>';
+  if (!styles.length) styles.push('<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>');
+  const sx = new DOMParser().parseFromString(XHEAD + `<w:styles ${NSD}>${defaults}${styles.join('')}</w:styles>`, 'application/xml');
+  fontWord(sx, name);
+  out.file('word/document.xml', ser(dx));
+  out.file('word/styles.xml', ser(sx));
+  out.file('word/settings.xml', XHEAD + `<w:settings xmlns:w="${W_NS}"><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`);
+  const hasNum = absN.length > 0;
+  if (hasNum) out.file('word/numbering.xml', XHEAD + `<w:numbering ${NSD}>${absN.join('')}${nums.join('')}</w:numbering>`);
+  out.file('word/_rels/document.xml.rels', XHEAD + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="${RT}styles" Target="styles.xml"/><Relationship Id="rIdSettings" Type="${RT}settings" Target="settings.xml"/>${hasNum ? `<Relationship Id="rIdNum" Type="${RT}numbering" Target="numbering.xml"/>` : ''}${rels.join('')}</Relationships>`);
+  out.file('_rels/.rels', XHEAD + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RT}officeDocument" Target="word/document.xml"/></Relationships>`);
+  const WT = 'application/vnd.openxmlformats-officedocument.wordprocessingml.';
+  out.file('[Content_Types].xml', XHEAD + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${[...exts].filter(e => MIME[e]).map(e => `<Default Extension="${e}" ContentType="${MIME[e]}"/>`).join('')}<Override PartName="/word/document.xml" ContentType="${WT}document.main+xml"/><Override PartName="/word/styles.xml" ContentType="${WT}styles+xml"/><Override PartName="/word/settings.xml" ContentType="${WT}settings+xml"/>${hasNum ? `<Override PartName="/word/numbering.xml" ContentType="${WT}numbering+xml"/>` : ''}</Types>`);
+  if (o.ro) await lockWord(out);
+  const blob = await out.generateAsync({type: 'blob', compression: 'DEFLATE'});
+  render(opts());
+  return blob;
 }
 
 // 可編輯的 Word／Excel：保留原檔內容，只改紙張、方向與邊界
@@ -839,6 +1211,83 @@ function justWord(x, S) {
     j.setAttributeNS(W_NS, 'w:val', 'both');
   }
 }
+// 依 Word 規定的順序放子元素（順序錯了 Word 會說檔案損毀）
+const RPR_ORDER = ['rStyle','rFonts','b','bCs','i','iCs','caps','smallCaps','strike','dstrike','outline','shadow','emboss','imprint','noProof','snapToGrid','vanish','webHidden','color','spacing','w','kern','position','sz','szCs','highlight','u','effect','bdr','shd','fitText','vertAlign','rtl','cs','em','lang','eastAsianLayout','specVanish','oMath'];
+const PPR_ORDER = ['pStyle','keepNext','keepLines','pageBreakBefore','framePr','widowControl','numPr','suppressLineNumbers','pBdr','shd','tabs','suppressAutoHyphens','kinsoku','wordWrap','overflowPunct','topLinePunct','autoSpaceDE','autoSpaceDN','bidi','adjustRightInd','snapToGrid','spacing','ind','contextualSpacing','mirrorIndents','suppressOverlap','jc','textDirection','textAlignment','textboxTightWrap','outlineLvl','divId','cnfStyle','rPr','sectPr','pPrChange'];
+function put(x, parent, name, ORDER) {
+  let e = kid(parent, name);
+  if (e) return e;
+  e = x.createElementNS(W_NS, 'w:' + name);
+  const i = ORDER.indexOf(name);
+  parent.insertBefore(e, [...parent.children].find(c => ORDER.indexOf(c.localName) > i) || null);
+  return e;
+}
+const pPrOf = (x, p) => kid(p, 'pPr') || p.insertBefore(x.createElementNS(W_NS, 'w:pPr'), p.firstChild);
+function rPrOf(x, r) { return kid(r, 'rPr') || r.insertBefore(x.createElementNS(W_NS, 'w:rPr'), r.firstChild); }
+const textParas = x => [...x.getElementsByTagNameNS(W_NS, 'p')].filter(p => p.getElementsByTagNameNS(W_NS, 't').length);
+// 字級：用預覽時分好的大標／中標／內文（依文字比對段落），把整段字改成選的 pt
+function sizeWord(x, it, o) {
+  const t = [o.fsB, o.fsH1, o.fsH2].map(v => parseFloat(v) || 0);
+  if (!t.some(Boolean) || !it.box) return;
+  const norm = v => v.replace(/\s+/g, '');
+  const fsp = [...it.box.querySelectorAll('.fsp')].map(p => [norm(p.textContent), +p.dataset.tier, +p.dataset.sz * 0.75, +(p.closest('[data-body]')?.dataset.body || 16) * 0.75]);
+  let j = 0;
+  for (const p of textParas(x)) {
+    const txt = norm([...p.getElementsByTagNameNS(W_NS, 't')].map(e => e.textContent).join(''));
+    if (!txt) continue;
+    let m = null;
+    for (let k = j; k < Math.min(fsp.length, j + 8); k++) if (fsp[k][0] === txt) { m = fsp[k]; j = k + 1; break; }
+    if (!m) continue;
+    const pt = t[m[1]] || (t[0] ? m[2] * t[0] / m[3] : 0);
+    if (!pt) continue;
+    const hp = String(Math.round(pt * 2));
+    for (const r of [...p.getElementsByTagNameNS(W_NS, 'r')]) {
+      const rp = rPrOf(x, r);
+      put(x, rp, 'sz', RPR_ORDER).setAttributeNS(W_NS, 'w:val', hp);
+      put(x, rp, 'szCs', RPR_ORDER).setAttributeNS(W_NS, 'w:val', hp);
+    }
+  }
+}
+// 間距：行距（倍數）、段落後間距、字距
+function spaceWord(x, o) {
+  const lm = parseFloat(o.lsp) || 0, pg = o.psp === '' ? null : parseFloat(o.psp) || 0, cg = o.csp === '' ? null : parseFloat(o.csp) || 0;
+  if (!lm && pg == null && cg == null) return;
+  for (const p of textParas(x)) {
+    const pr = pPrOf(x, p);
+    if (lm || pg != null) {
+      const sp = put(x, pr, 'spacing', PPR_ORDER);
+      if (lm) {
+        sp.setAttributeNS(W_NS, 'w:line', String(Math.round(240 * lm))); sp.setAttributeNS(W_NS, 'w:lineRule', 'auto');
+        // 文件有「貼齊格線」時行距會被撐大，關掉才會照設定
+        put(x, pr, 'snapToGrid', PPR_ORDER).setAttributeNS(W_NS, 'w:val', '0');
+      }
+      if (pg != null) {
+        sp.setAttributeNS(W_NS, 'w:before', '0'); sp.setAttributeNS(W_NS, 'w:after', String(Math.round(pg * 20)));
+        for (const k of ['beforeLines', 'afterLines', 'beforeAutospacing', 'afterAutospacing']) sp.removeAttributeNS(W_NS, k);
+        put(x, pr, 'contextualSpacing', PPR_ORDER).setAttributeNS(W_NS, 'w:val', '0');
+      }
+    }
+    if (cg != null) for (const r of [...p.getElementsByTagNameNS(W_NS, 'r')])
+      put(x, rPrOf(x, r), 'spacing', RPR_ORDER).setAttributeNS(W_NS, 'w:val', String(Math.round(cg * 20)));
+  }
+}
+// 直排：每一節的文字方向設成「由上而下、由右往左」(tbRl)
+const SECT_ORDER = ['headerReference','footerReference','footnotePr','endnotePr','type','pgSz','pgMar','paperSrc','pgBorders','lnNumType','pgNumType','cols','formProt','vAlign','noEndnote','titlePg','textDirection','bidi','rtlGutter','docGrid','printerSettings','sectPrChange'];
+function dirWord(x, o) {
+  for (const sp of [...x.getElementsByTagNameNS(W_NS, 'sectPr')]) {
+    if (sp.parentNode.localName === 'sectPrChange') continue;
+    if (o.tdir === 'v') put(x, sp, 'textDirection', SECT_ORDER).setAttributeNS(W_NS, 'w:val', 'tbRl');
+  }
+}
+// Excel 直排：每種儲存格格式都設成直書（textRotation 255）
+function dirSheet(x) {
+  const xfs = x.getElementsByTagNameNS(S_NS, 'cellXfs')[0]; if (!xfs) return;
+  for (const xf of [...xfs.getElementsByTagNameNS(S_NS, 'xf')]) {
+    let al = kid(xf, 'alignment');
+    if (!al) { al = x.createElementNS(S_NS, 'alignment'); xf.insertBefore(al, xf.firstElementChild); }
+    al.setAttribute('textRotation', '255'); xf.setAttribute('applyAlignment', '1');
+  }
+}
 function fontWord(x, name) {
   for (const rp of [...x.getElementsByTagNameNS(W_NS, 'rPrDefault')].map(d => kid(d, 'rPr')).filter(Boolean))
     if (!kid(rp, 'rFonts')) rp.insertBefore(x.createElementNS(W_NS, 'w:rFonts'), rp.firstElementChild);
@@ -905,8 +1354,8 @@ async function editable(it, a) {
     for (const f of Object.keys(zip.files).filter(f => re.test(f))) {
       const x = new DOMParser().parseFromString(await zip.file(f).async('string'), 'application/xml');
       if (x.getElementsByTagName('parsererror').length) throw new Error('檔案內容無法解析');
-      if (a === 'word') { if (f === 'word/document.xml') { fixWord(x, o); if (o.just) justWord(x, S); } fontWord(x, name); }
-      else if (f === 'xl/styles.xml') fontSheet(x, name);
+      if (a === 'word') { if (f === 'word/document.xml') { fixWord(x, o); if (o.just) justWord(x, S); sizeWord(x, it, o); spaceWord(x, o); dirWord(x, o); } fontWord(x, name); }
+      else if (f === 'xl/styles.xml') { fontSheet(x, name); if (o.tdir === 'v') dirSheet(x); }
       else if (f === 'xl/workbook.xml') { if (o.ro) lockBook(x); }
       else { fixSheet(x, o, it.one); if (o.ro) lockSheet(x); }
       zip.file(f, ser(x));
@@ -965,8 +1414,13 @@ $('#bookbar').addEventListener('input', () => { clearTimeout(timer); timer = set
 $('#grid').addEventListener('click', e => {
   const b = e.target.closest('.ori button'); if (!b) return;
   const it = items.find(it => it.id == b.dataset.i); if (!it) return;
-  it.ori = {...(it.ori || {})};
-  if (b.dataset.v) it.ori[b.dataset.k] = b.dataset.v; else delete it.ori[b.dataset.k];
+  if (b.dataset.r != null) {
+    it.rot = {...(it.rot || {})};
+    if (+b.dataset.r) it.rot[b.dataset.k] = +b.dataset.r; else delete it.rot[b.dataset.k];
+  } else {
+    it.ori = {...(it.ori || {})};
+    if (b.dataset.v) it.ori[b.dataset.k] = b.dataset.v; else delete it.ori[b.dataset.k];
+  }
   b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   build();
 });
@@ -994,9 +1448,15 @@ $('#dlBook').addEventListener('click', async () => {
 });
 $('#dlWord').addEventListener('click', async () => {
   const b = $('#dlWord'); b.disabled = true; b.textContent = '製作 Word 中…';
-  try { await save(fname() + '.docx', await pagesToDocx(merged)); }
+  try { await save(fname() + '.docx', await mergeWord(opts())); }
+  catch (e) { console.error(e); say('Word 製作失敗：' + (e.message || e)); render(opts()); }
+  finally { b.textContent = '下載合併 Word（可編輯）'; b.disabled = !(dl && merged); }
+});
+$('#dlWordImg').addEventListener('click', async () => {
+  const b = $('#dlWordImg'); b.disabled = true; b.textContent = '製作 Word 中…';
+  try { await save(fname() + '（版面照片）.docx', await pagesToDocx(merged)); }
   catch (e) { console.error(e); say('Word 製作失敗：' + (e.message || e)); }
-  finally { b.textContent = '下載合併 Word'; b.disabled = !(dl && merged); }
+  finally { b.textContent = '合併 Word（不可改，版面最準）'; b.disabled = !(dl && merged); }
 });
 $('#dlAll').addEventListener('click', () => save(fname() + '.pdf', merged));
 
@@ -1044,11 +1504,12 @@ const STEPS = [
   ['#paper', '選紙張和方向', '選好要印的紙張大小。方向用「依每頁內容自動」時，寬的頁面會自動排成橫式。'],
   ['#font', '選字型', 'Word 和 Excel 檔可以選新細明體、標楷體或黑體。iPhone、Android、電腦排出來都一樣。'],
   ['#fsz', '字的大小與對齊', '可以分別設定大標、中標、內文印出來是幾 pt。程式會照原檔字的大小自動分辨哪些是標題。選「照原檔」就不改。下方勾「文字左右對齊」，換行的每一行左右都會切齊。只對 Word、Excel 有效，PDF 和照片的字是固定的。'],
+  ['#gap', '間距', '行距是同一段上下兩行的距離；段落間距是每段結束後空多少；字距是字和字之間再加多少。選「照原檔」就不改。'],
   ['.m4', '設定邊界', '填上、下、左、右要留多少空白（公釐）。勾「四邊一起改」時，改一格四邊都會跟著變。'],
   ['#book', '印成小冊子', '要印成對摺的小冊子時勾這個。頁數不是 4 的倍數時，會問你空白頁要加在哪裡；還可以下載「小冊子 PDF」，頁面已照印刷順序排好，雙面印出來對摺就完成。'],
   ['#trim', '裁掉原本的空白', '每份檔案原本的留白都不一樣。勾著這個，會先裁掉原本的空白，再照你的邊界重新排，邊界才會真的一樣。'],
   ['#out', '檔案清單與預覽', '加入的檔案會列在這裡，每一頁排好的樣子顯示在下方，虛線就是邊界。Word、Excel 檔旁邊可以勾「照原檔分頁，不跨頁」：原檔每一頁（Excel 是每個工作表）的內容會完整放在同一頁；內容看起來小會自動放大，太多會縮小，不會切到字。每一頁下方也可以單獨選直式或橫式。'],
-  ['#bar', '預覽與下載', '按「預覽成品」可以全螢幕看合併後實際的樣子，一頁一頁往下捲。確認沒問題，再下載合併後的 PDF 或 Word。檔案清單裡，每個檔案也能單獨下載；Word、Excel 檔還能下載改好版面、可以繼續編輯的版本。要分享給別人只供參考，請在版面設定勾「設為唯讀」，或直接傳 PDF。'],
+  ['#bar', '預覽與下載', '按「預覽成品」可以全螢幕看合併後實際的樣子，一頁一頁往下捲。確認沒問題，再下載合併後的 PDF 或 Word。「合併 Word（可編輯）」可以直接改字：Word 保留原本文字，Excel 變成表格，PDF 和照片以圖片放入；「不可改」的版本每頁是一張圖，版面跟 PDF 完全一樣。檔案清單裡，每個檔案也能單獨下載；Word、Excel 檔還能下載改好版面、可以繼續編輯的版本。要分享給別人只供參考，請在版面設定勾「設為唯讀」，或直接傳 PDF。'],
   ['#pnote', '列印時', '印的時候請選「實際大小」或「100%」，不要選「符合頁面大小」，印出來才會跟設定一樣。']
 ];
 let step = 0;

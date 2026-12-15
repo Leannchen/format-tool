@@ -61,6 +61,30 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #list .err{color:var(--org);font-size:14px;flex-basis:100%}
 #viewer{position:fixed;inset:0;z-index:60;background:#262320;display:flex;flex-direction:column}
 #viewer[hidden]{display:none}
+#editor{position:fixed;inset:0;z-index:61;background:#5a5249;display:flex;flex-direction:column}
+#editor[hidden]{display:none}
+#ebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;background:#3a2e1a;color:#fff3dc}
+#ebar b{flex:1 1 200px;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ehint{font-size:13px;color:#e8dcc4;flex:1 1 200px}
+#ebar button{min-height:40px;border:0}
+#ecancel{background:#f3e6c4;color:#3a2e1a}
+#epages{flex:1;overflow:auto;padding:20px 12px 80px;display:flex;flex-direction:column;align-items:center;gap:8px;-webkit-overflow-scrolling:touch}
+#epages .pn{color:#e8dcc4;font-size:13px;margin:4px 0 18px}
+#epages .edoc{width:100%;overflow:auto}
+#epages .edoc .docx-wrapper{background:transparent;padding:0}
+#epages [contenteditable=true]{outline:none;cursor:text}
+#epages .edoc p[contenteditable=true]:hover,#epages .edoc p[contenteditable=true]:focus{box-shadow:0 0 0 2px #f0a04b80;border-radius:2px}
+#epages .esheet{background:#fff;padding:14px;max-width:100%;overflow:auto;border-radius:6px}
+#epages .esheet table{border-collapse:collapse;font-size:14px}
+#epages .esheet td{border:1px solid #c9bfae;padding:6px 8px;min-width:48px;white-space:pre-wrap}
+#epages .esheet td:focus{background:#fff6e0;box-shadow:inset 0 0 0 2px #f0a04b}
+#epages .esn{font-weight:700;margin:0 0 8px}
+#epages .epg{position:relative;background:#fff;box-shadow:0 4px 18px #0009;max-width:100%}
+#epages .epg canvas{position:absolute;inset:0;width:100%;height:100%}
+#epages .eln{position:absolute;white-space:pre;color:transparent;caret-color:#000;border-radius:2px;padding:0 1px;font-family:var(--df,"Noto Serif TC",serif)}
+#epages .eln:hover{box-shadow:0 0 0 1.5px #f0a04b}
+#epages .eln:focus,#epages .eln.chg{background:#fff;color:#000;box-shadow:0 0 0 2px #f0a04b;z-index:2}
+
 #vbar{display:flex;gap:10px;align-items:center;padding:10px 16px;background:#3a2e1a;color:#fff3dc}
 #vbar b{flex:1;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #vbar button{background:#f3e6c4;color:#3a2e1a;border:0}
@@ -238,6 +262,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 <p class="note"><b>小提醒：</b>聲音和影片第一次轉檔時要先下載轉檔程式（約 30 MB），之後就不用。影片轉檔在手機上會比較慢，很大的影片（超過約 1 GB）可能因為記憶體不夠而失敗，可以先剪短或選小一點的畫面。舊版 Word（.doc）請先另存成 .docx。</p>
 </div></main>
 <div id="cstage" aria-hidden="true"></div>
+<div id="editor" hidden role="dialog" aria-modal="true" aria-labelledby="etitle"><div id="ebar"><b id="etitle">改字</b><span id="ehint"></span><button type="button" id="ecancel">取消</button><button type="button" class="go" id="esave">儲存修改</button></div><div id="epages"></div></div>
 <div id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vtitle"><div id="vbar"><b id="vtitle">預覽</b><button type="button" id="vclose">關閉預覽</button></div><div id="vpages"></div></div>
 <div id="stage" aria-hidden="true"></div>
 <div id="tour" hidden>
@@ -350,7 +375,7 @@ async function load(it) {
         const buf = await it.file.arrayBuffer();
         let txt;
         try { txt = new TextDecoder('utf-8', {fatal: true}).decode(buf); } catch (e) { txt = new TextDecoder('big5').decode(buf); }
-        wb = XLSX.read(txt.replace(/^\uFEFF/, ''), {type: 'string'});
+        wb = XLSX.read(txt.replace(/^\uFEFF/, ''), {type: 'string', raw: true});
       } else wb = XLSX.read(await it.file.arrayBuffer());
       for (const name of wb.SheetNames) {
         const ws = wb.Sheets[name];
@@ -1048,6 +1073,8 @@ async function render(o) {
     (it.err ? `<span class="err">${esc(it.err)}</span>` : `<span class="pg">${it.us ? it.us.length : '…'} 頁</span>` +
       (it.parts ? `<label class="one"><input type="checkbox" data-a="one" ${it.one ? 'checked' : ''}>照原檔分頁，不跨頁</label>` : '')) +
     `<button data-a="up" ${k ? '' : 'disabled'} aria-label="往前移">上移</button><button data-a="down" ${k < items.length - 1 ? '' : 'disabled'} aria-label="往後移">下移</button>` +
+    (it.edited ? '<span class="pg">（已改字）</span>' : '') +
+    (it.err || it.kind === 'img' ? '' : `<button data-a="edit">改字</button>`) +
     (it.err ? '' : `<button data-a="dl" ${dl && it.out ? '' : 'disabled'}>PDF</button>` +
       (it.kind === 'docx' ? `<button data-a="word" ${dl ? '' : 'disabled'}>Word</button>` : '') +
       (it.kind === 'xlsx' && /\.xls[xm]$/i.test(it.file.name) ? `<button data-a="excel" ${dl ? '' : 'disabled'}>Excel</button>` : '')) +
@@ -1217,7 +1244,7 @@ async function pdfScan(pg) {
   const ol = await pg.getOperatorList();
   let ctm = [1, 0, 0, 1, 0, 0], lw = 1, path = [], sc = '000000', fc = '000000';
   const hex = g => [...g].slice(0, 3).map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
-  const st = [], segs = [], imgs = [], fills = [];
+  const st = [], segs = [], imgs = [], fills = [], masks = [];
   const P = (x, y) => U.applyTransform(U.applyTransform([x, y], ctm), vp.transform);
   const inPage = (a, b) => Math.max(a[0], b[0]) > -1 && Math.min(a[0], b[0]) < W + 1 && Math.max(a[1], b[1]) > -1 && Math.min(a[1], b[1]) < H + 1;
   const addLine = (a, b, w, col = sc) => {
@@ -1262,6 +1289,7 @@ async function pdfScan(pg) {
       const fill = f !== O.endPath && f !== O.stroke && f !== O.closeStroke;
       const w = lw * scale();
       for (const s of path) {
+        if (fill && fc === '000001') continue; // 網站上改字時畫的字形外框，不是線條
         const pts = s.pts.map(q => P(q[0], q[1]));
         if (fill && pts.length >= 3) {
           const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
@@ -1270,6 +1298,7 @@ async function pdfScan(pg) {
           if (bw < 2.5 && bh > 2) { addLine([(x0 + x1) / 2, y0], [(x0 + x1) / 2, y1], bw, fc); continue; }
           if (bh < 2.5 && bw > 2) { addLine([x0, (y0 + y1) / 2], [x1, (y0 + y1) / 2], bh, fc); continue; }
           // 有顏色的方塊（表格底色）
+          if (fc === 'FFFFFE') { masks.push({x0, y0, x1, y1}); continue; }
           if (fc !== 'FFFFFF' && bw > 4 && bh > 4 && bw * bh < W * H * 0.5) fills.push({x0: Math.max(0, x0), y0: Math.max(0, y0), x1: Math.min(W, x1), y1: Math.min(H, y1), col: fc});
         }
         if (stroke) {
@@ -1293,6 +1322,8 @@ async function pdfScan(pg) {
     if (cx < 0 || cx > W || cy < 0 || cy > H) continue;
     let fname = '';
     try { fname = pg.commonObjs.get(it.fontName)?.name || ''; } catch (e) {}
+    // 在網站上改過的字：原本的字被 #FFFFFE 蓋掉了，不要再抓出來；新寫上的字（改字用的字型）保留
+    if (masks.some(r => cx >= r.x0 && cx <= r.x1 && cy >= r.y0 && cy <= r.y1) && !/NotoSerifTC|NotoSansTC|LXGWWenKai/i.test(fname)) continue;
     items.push({s: it.str, x, w, top, bot, base, fs, cx, cy, bold: /bold|black|heavy|semibold|demi|W[6-9]\b/i.test(fname)});
   }
   return {items, segs, imgs, fills, W, H};
@@ -2054,6 +2085,7 @@ $('#list').addEventListener('click', e => {
   const a = b.dataset.a;
   if (a === 'rm') { it.box?.remove(); items.splice(k, 1); }
   else if (a === 'word' || a === 'excel') return editable(it, a);
+  else if (a === 'edit') return openEdit(it);
   else if (a === 'up' && k > 0) items.splice(k - 1, 0, items.splice(k, 1)[0]);
   else if (a === 'down' && k < items.length - 1) items.splice(k + 1, 0, items.splice(k, 1)[0]);
   else if (a === 'dl') return save(base(it) + '（格式統一）.pdf', it.out);
@@ -2078,6 +2110,276 @@ $('#dlWordImg').addEventListener('click', async () => {
   finally { b.textContent = '合併 Word（不可改，版面最準）'; b.disabled = !(dl && merged); }
 });
 $('#dlAll').addEventListener('click', () => save(fname() + '.pdf', merged));
+
+// ===== 在網站上直接改字：改的是原檔，改完重新排版，預覽、PDF、Word 都會跟著變 =====
+const EFONT = {
+  ming: 'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Serif/SubsetOTF/TC/NotoSerifTC-Regular.otf',
+  hei: 'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/TC/NotoSansTC-Regular.otf',
+  kai: 'https://cdn.jsdelivr.net/gh/lxgw/LxgwWenkaiTC@main/fonts/TTF/LXGWWenKaiTC-Regular.ttf'
+};
+LIBS.fontkit = 'https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js';
+const efontBytes = {};
+const getEFont = k => efontBytes[k] || (efontBytes[k] = fetch(EFONT[k] || EFONT.hei).then(r => { if (!r.ok) throw new Error('字型下載失敗'); return r.arrayBuffer(); }).catch(e => { delete efontBytes[k]; throw new Error('需要的字型下載失敗，請確認網路後再試'); }));
+let ed = null;
+const normT = s => String(s || '').replace(/\s+/g, '');
+
+async function openEdit(it) {
+  const box = $('#epages');
+  ed = {it, kind: it.kind};
+  $('#etitle').textContent = '改字：' + it.file.name;
+  $('#ehint').textContent = it.kind === 'pdf' ? '點一下要改的那一行字，直接打字修改' : it.kind === 'xlsx' ? '點一下儲存格，直接打字修改' : '點一下文字，直接打字修改';
+  box.innerHTML = '<p class="pn">載入中…</p>';
+  $('#editor').hidden = false; document.body.style.overflow = 'hidden'; box.scrollTop = 0;
+  $('#esave').disabled = true;
+  try {
+    if (it.kind === 'docx') await edDocx(it, box);
+    else if (it.kind === 'xlsx') await edSheet(it, box);
+    else if (it.kind === 'pdf') await edPdf(it, box);
+    $('#esave').disabled = false;
+  } catch (e) { console.error(e); box.innerHTML = `<p class="pn">這個檔案沒辦法在網站上修改：${esc(e.message || e)}</p>`; }
+}
+function closeEdit() { ed = null; $('#editor').hidden = true; $('#epages').innerHTML = ''; document.body.style.overflow = ''; }
+
+// Word：用預覽畫面直接改；存檔時把改過的段落寫回 document.xml，格式不動
+async function edDocx(it, box) {
+  await need('zip'); await need('docx');
+  box.innerHTML = '';
+  const host = document.createElement('div'); host.className = 'edoc'; box.append(host);
+  await docx.renderAsync(it.file, host, host, {inWrapper: true, breakPages: true, ignoreLastRenderedPageBreak: true, renderHeaders: false, renderFooters: false, useBase64URL: true, experimental: true});
+  for (const st of host.querySelectorAll('style'))
+    st.textContent = st.textContent.replace(/\\f0([0-9a-f]{2})\s?/gi, '•').replace(/[-]/g, '•');
+  // 手機畫面比 A4 窄：整份縮小到剛好放得下
+  const sw = Math.max(...[...host.querySelectorAll('section.docx')].map(s => s.offsetWidth), 1);
+  const zk = Math.min(1, (box.clientWidth - 16) / sw);
+  if (zk < 1) host.querySelector('.docx-wrapper').style.zoom = zk;
+  ed.ps = [...host.querySelectorAll('section.docx p')];
+  for (const p of ed.ps) {
+    p.contentEditable = 'true'; p.spellcheck = false;
+    p.dataset.o = p.textContent;
+    p._spans = [...p.querySelectorAll('span')].filter(s => [...s.childNodes].some(n => n.nodeType === 3));
+    p._so = p._spans.map(s => s.textContent);
+  }
+}
+// 段落裡換行（Enter）改成段內換行，不新增段落
+function edKey(e) {
+  if (e.key === 'Enter' && e.target.isContentEditable && ed && ed.kind !== 'xlsx') { e.preventDefault(); document.execCommand('insertLineBreak'); }
+  if (e.key === 'Enter' && e.target.isContentEditable && ed && ed.kind === 'xlsx' && !e.altKey) { e.preventDefault(); }
+}
+const pText = p => { let t = ''; const walk = n => { for (const c of n.childNodes) { if (c.nodeType === 3) t += c.textContent; else if (c.nodeName === 'BR') t += '\n'; else walk(c); } }; walk(p); return t; };
+function setRunText(x, r, text) {
+  for (const c of [...r.childNodes]) if (c.nodeType === 1 && ['t', 'tab', 'br', 'cr', 'sym', 'noBreakHyphen', 'softHyphen'].includes(c.localName)) c.remove();
+  text.split('\n').forEach((s, i) => {
+    if (i) r.appendChild(x.createElementNS(W_NS, 'w:br'));
+    if (!s) return;
+    const t = x.createElementNS(W_NS, 'w:t'); t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve'); t.textContent = s; r.appendChild(t);
+  });
+}
+async function saveDocx(it) {
+  const changed = ed.ps.filter(p => pText(p) !== p.dataset.o);
+  if (!changed.length) return null;
+  const z = await JSZip.loadAsync(it.file), x = new DOMParser().parseFromString(await z.file('word/document.xml').async('string'), 'application/xml');
+  const body = x.getElementsByTagNameNS(W_NS, 'body')[0];
+  const xps = [...body.getElementsByTagNameNS(W_NS, 'p')];
+  const inBox = r => { for (let e = r.parentNode; e; e = e.parentNode) if (e.localName === 'txbxContent') return true; return false; };
+  const runs = p => [...p.getElementsByTagNameNS(W_NS, 'r')].filter(r => r.getElementsByTagNameNS(W_NS, 't').length && !inBox(r));
+  const xt = p => runs(p).map(r => [...r.getElementsByTagNameNS(W_NS, 't')].map(t => t.textContent).join('')).join('');
+  // 畫面上的段落和 XML 的段落依文字一段一段對起來
+  const map = new Map();
+  let j = 0;
+  for (const p of ed.ps) {
+    const want = normT(p.dataset.o);
+    for (let q = j; q < Math.min(xps.length, j + 12); q++) if (normT(xt(xps[q])) === want) { map.set(p, xps[q]); j = q + 1; break; }
+  }
+  let miss = 0;
+  for (const p of changed) {
+    const xp = map.get(p);
+    if (!xp) { miss++; continue; }
+    const rs = runs(xp), now = p._spans.map(s => pText(s)), same = rs.length === p._spans.length && rs.every((r, i) => normT([...r.getElementsByTagNameNS(W_NS, 't')].map(t => t.textContent).join('')) === normT(p._so[i]));
+    const inSpans = p._spans.every(s => p.contains(s)) && now.join('') === pText(p);
+    if (same && inSpans) rs.forEach((r, i) => { if (now[i] !== p._so[i]) setRunText(x, r, now[i]); });
+    else if (rs.length) { setRunText(x, rs[0], pText(p)); rs.slice(1).forEach(r => setRunText(x, r, '')); }
+    else {
+      const r = x.createElementNS(W_NS, 'w:r'); xp.appendChild(r); setRunText(x, r, pText(p));
+    }
+  }
+  if (miss) say(`有 ${miss} 段文字對不到原檔的位置，沒有改到（可以下載 Word 後再改）`);
+  z.file('word/document.xml', new XMLSerializer().serializeToString(x));
+  return new File([await z.generateAsync({type: 'blob', compression: 'DEFLATE'})], it.file.name, {type: it.file.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+
+// Excel／CSV：每個工作表顯示成表格，點儲存格直接改
+async function edSheet(it, box) {
+  await need('xlsx');
+  let wb;
+  if (/\.csv$/i.test(it.file.name)) {
+    const buf = await it.file.arrayBuffer();
+    let txt; try { txt = new TextDecoder('utf-8', {fatal: true}).decode(buf); } catch (e) { txt = new TextDecoder('big5').decode(buf); }
+    wb = XLSX.read(txt.replace(/^\uFEFF/, ''), {type: 'string', raw: true});
+  } else wb = XLSX.read(await it.file.arrayBuffer());
+  ed.wb = wb; ed.cells = [];
+  box.innerHTML = '';
+  wb.SheetNames.forEach((name, si) => {
+    const ws = wb.Sheets[name]; if (!ws || !ws['!ref']) return;
+    const t = new DOMParser().parseFromString(XLSX.utils.sheet_to_html(ws, {id: 'es' + si}), 'text/html').querySelector('table');
+    if (!t) return;
+    const wrap = document.createElement('div'); wrap.className = 'esheet';
+    if (wb.SheetNames.length > 1) { const h = document.createElement('p'); h.className = 'esn'; h.textContent = name; wrap.append(h); }
+    wrap.append(document.adoptNode(t)); box.append(wrap);
+    for (const td of t.querySelectorAll('td')) {
+      const m = (td.id || '').match(/^es\d+-([A-Z]+\d+)$/); if (!m) continue;
+      td.contentEditable = 'true'; td.spellcheck = false; td.dataset.o = td.textContent;
+      ed.cells.push({td, sheet: name, addr: m[1]});
+    }
+  });
+  if (!ed.cells.length) throw new Error('沒有內容');
+}
+const numLike = s => /^-?\d+(\.\d+)?$/.test(s.trim()) && s.trim().length < 16;
+async function saveSheet(it) {
+  const ch = ed.cells.filter(c => c.td.innerText.replace(/\n$/, '') !== c.td.dataset.o).map(c => ({...c, v: c.td.innerText.replace(/\n$/, '')}));
+  if (!ch.length) return null;
+  const nm = it.file.name;
+  if (/\.csv$/i.test(nm)) {
+    const ws = ed.wb.Sheets[ed.wb.SheetNames[0]];
+    for (const c of ch) ws[c.addr] = numLike(c.v) ? {t: 'n', v: +c.v} : {t: 's', v: c.v};
+    return new File(['\uFEFF' + XLSX.utils.sheet_to_csv(ws)], nm, {type: 'text/csv'});
+  }
+  if (/\.xls[xm]$/i.test(nm)) {
+    // 直接改工作表 XML：只動改過的儲存格，格式、框線都保留
+    await need('zip');
+    const z = await JSZip.loadAsync(it.file), S = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    const wbx = new DOMParser().parseFromString(await z.file('xl/workbook.xml').async('string'), 'application/xml');
+    const rel = new DOMParser().parseFromString(await z.file('xl/_rels/workbook.xml.rels').async('string'), 'application/xml');
+    const target = {};
+    for (const r of rel.getElementsByTagName('Relationship')) target[r.getAttribute('Id')] = r.getAttribute('Target');
+    const path = {};
+    for (const s of wbx.getElementsByTagNameNS(S, 'sheet')) {
+      const id = s.getAttributeNS(R_NS, 'id') || s.getAttribute('r:id'), t = (target[id] || '').replace(/^\//, '');
+      path[s.getAttribute('name')] = t.startsWith('xl/') ? t : 'xl/' + t;
+    }
+    const col = a => a.match(/^[A-Z]+/)[0].split('').reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0), row = a => +a.match(/\d+$/)[0];
+    for (const [sheet, list] of Object.entries(ch.reduce((m, c) => ((m[c.sheet] = m[c.sheet] || []).push(c), m), {}))) {
+      const p = path[sheet], f = p && z.file(p); if (!f) continue;
+      const x = new DOMParser().parseFromString(await f.async('string'), 'application/xml'), sd = x.getElementsByTagNameNS(S, 'sheetData')[0];
+      for (const c of list) {
+        const rn = row(c.addr);
+        let r = [...sd.getElementsByTagNameNS(S, 'row')].find(e => +e.getAttribute('r') === rn);
+        if (!r) { r = x.createElementNS(S, 'row'); r.setAttribute('r', rn); const nx = [...sd.getElementsByTagNameNS(S, 'row')].find(e => +e.getAttribute('r') > rn); sd.insertBefore(r, nx || null); }
+        let cell = [...r.getElementsByTagNameNS(S, 'c')].find(e => e.getAttribute('r') === c.addr);
+        if (!cell) { cell = x.createElementNS(S, 'c'); cell.setAttribute('r', c.addr); const nx = [...r.getElementsByTagNameNS(S, 'c')].find(e => col(e.getAttribute('r')) > col(c.addr)); r.insertBefore(cell, nx || null); }
+        for (const k of [...cell.childNodes]) cell.removeChild(k);
+        if (numLike(c.v)) { cell.removeAttribute('t'); const v = x.createElementNS(S, 'v'); v.textContent = c.v.trim(); cell.appendChild(v); }
+        else if (c.v === '') cell.removeAttribute('t');
+        else { cell.setAttribute('t', 'inlineStr'); const is = x.createElementNS(S, 'is'), t = x.createElementNS(S, 't'); t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve'); t.textContent = c.v; is.appendChild(t); cell.appendChild(is); }
+      }
+      z.file(p, new XMLSerializer().serializeToString(x));
+    }
+    z.remove('xl/calcChain.xml');
+    return new File([await z.generateAsync({type: 'blob', compression: 'DEFLATE'})], nm, {type: it.file.type});
+  }
+  // .xls、.ods：改完存成 .xlsx
+  for (const c of ch) ed.wb.Sheets[c.sheet][c.addr] = numLike(c.v) ? {t: 'n', v: +c.v} : {t: 's', v: c.v};
+  const out = XLSX.write(ed.wb, {type: 'array', bookType: 'xlsx'});
+  return new File([out], nm.replace(/\.[^.]+$/, '') + '.xlsx', {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+
+// PDF：每一行字蓋一個可以打字的框；存檔時用白色蓋掉原本那行，再寫上新的字（真的文字，之後還能再改、轉 Word）
+// 改過的 PDF 一律從原始檔重做：之前改過的行先填回上次改的字，存檔時所有修改一起套用
+const lineKey = l => `${l.p}:${Math.round(l.x0)}:${Math.round(l.top)}`;
+async function edPdf(it, box) {
+  const doc = await pdfjsLib.getDocument({data: new Uint8Array(await (it.orig || it.file).arrayBuffer()), isEvalSupported: false}).promise;
+  const prev = new Map((it.edits || []).map(e => [lineKey(e), e.t]));
+  ed.lines = [];
+  box.innerHTML = '';
+  const W0 = Math.min(box.clientWidth - 24, 900);
+  for (let p = 1; p <= doc.numPages; p++) {
+    const pg = await doc.getPage(p), v1 = pg.getViewport({scale: 1}), k = W0 / v1.width, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const wrap = document.createElement('div'); wrap.className = 'epg'; wrap.style.width = Math.round(v1.width * k) + 'px'; wrap.style.height = Math.round(v1.height * k) + 'px';
+    const cv = document.createElement('canvas'); cv.width = Math.round(v1.width * k * dpr); cv.height = Math.round(v1.height * k * dpr);
+    wrap.append(cv); box.append(wrap);
+    const n = document.createElement('p'); n.className = 'pn'; n.textContent = `第 ${p} 頁／共 ${doc.numPages} 頁`; box.append(n);
+    await pg.render({canvasContext: cv.getContext('2d'), viewport: pg.getViewport({scale: k * dpr})}).promise;
+    const S = await pdfScan(pg);
+    for (const l of textLines(S.items)) for (const g of l.segs) {
+      // 右邊可以寫到哪裡：下一段字、表格直線或頁面邊緣
+      const right = Math.min(S.W - 4, ...l.segs.filter(h => h.x0 > g.x1).map(h => h.x0 - 3), ...S.segs.filter(s => !s.h && s.x > g.x1 + 1 && s.a < l.bot && s.b > l.top).map(s => s.x - 2));
+      const left = Math.max(4, ...l.segs.filter(h => h.x1 < g.x0).map(h => h.x1 + 3), ...S.segs.filter(s => !s.h && s.x < g.x0 - 1 && s.a < l.bot && s.b > l.top).map(s => s.x + 2));
+      // 置中在格子裡的字：改完也置中，可以用整格的寬度
+      const mid = Math.abs((g.x0 - left) - (right - g.x1)) < Math.max(3, l.fs * 0.6) && right < S.W - 4 && left > 4;
+      const d = document.createElement('div');
+      const was = prev.get(`${p}:${Math.round(g.x0)}:${Math.round(l.top)}`);
+      d.className = 'eln' + (was != null ? ' chg' : ''); d.contentEditable = 'true'; d.spellcheck = false; d.textContent = was != null ? was : g.t;
+      Object.assign(d.style, {left: g.x0 * k + 'px', top: (l.top - 1) * k + 'px', minWidth: (g.x1 - g.x0) * k + 'px', height: (l.bot - l.top + 2) * k + 'px', fontSize: l.fs * k + 'px', lineHeight: (l.bot - l.top + 2) * k + 'px'});
+      wrap.append(d);
+      ed.lines.push({d, p, o: g.t, was, x0: g.x0, x1: g.x1, top: l.top, bot: l.bot, base: l.base, fs: l.fs, right: Math.max(g.x1, right), left: Math.min(g.x0, left), mid, bold: l.bold});
+    }
+  }
+  if (!ed.lines.length) throw new Error('這是掃描的 PDF，沒有文字可以改');
+}
+const lineNow = l => l.d.textContent.replace(/\s+/g, ' ').trim();
+async function savePdf(it) {
+  if (!ed.lines.some(l => lineNow(l) !== (l.was != null ? l.was : l.o))) return null;
+  const ch = ed.lines.filter(l => lineNow(l) !== l.o);
+  if (!ch.length) return it.orig; // 全部改回原樣
+  $('#esave').textContent = '下載字型中…';
+  await need('fontkit');
+  const fb = await getEFont(opts().font);
+  const bytes = new Uint8Array(await (it.orig || it.file).arrayBuffer());
+  const lib = await PDFDocument.load(bytes, {ignoreEncryption: true});
+  lib.registerFontkit(fontkit);
+  const font = await lib.embedFont(fb, {subset: true}), fk = fontkit.create(new Uint8Array(fb));
+  const js = await pdfjsLib.getDocument({data: bytes.slice(), isEvalSupported: false}).promise;
+  const {rgb} = PDFLib;
+  for (const l of ch) {
+    const vp = (await js.getPage(l.p)).getViewport({scale: 1}), page = lib.getPage(l.p - 1);
+    const P = (x, y) => vp.convertToPdfPoint(x, y);
+    const c = [P(l.x0 - 0.5, l.top - 0.5), P(l.x1 + 0.5, l.bot + 0.5)];
+    // 蓋掉原本那行（用幾乎是白色的 #FFFFFE，重建 Word 時才認得出這是「蓋掉的字」）
+    page.drawRectangle({x: Math.min(c[0][0], c[1][0]), y: Math.min(c[0][1], c[1][1]), width: Math.abs(c[1][0] - c[0][0]), height: Math.abs(c[1][1] - c[0][1]), color: rgb(1, 1, 254 / 255)});
+    const t = lineNow(l);
+    if (!t) continue;
+    let size = l.fs;
+    const room = l.mid ? l.right - l.left : l.right - l.x0, w = font.widthOfTextAtSize(t, size);
+    if (w > room) size = Math.max(l.fs * 0.6, size * room / w); // 放不下就縮小一點
+    const x = l.mid ? (l.x0 + l.x1) / 2 - font.widthOfTextAtSize(t, size) / 2 : l.x0;
+    const o = P(x, l.base), e = P(x + 1, l.base), ang = Math.atan2(e[1] - o[1], e[0] - o[0]) * 180 / Math.PI;
+    // 看得到的字：直接畫字形外框（不靠內嵌字型，任何閱讀器都一樣清楚）；顏色用 #000001 讓重建 Word 時知道這不是線條
+    const run = fk.layout(t), s = size / fk.unitsPerEm;
+    let gx = 0, d = '';
+    run.glyphs.forEach((gl, i) => { d += gl.path.transform(s, 0, 0, -s, gx, 0).toSVG(); gx += run.positions[i].xAdvance * s; });
+    if (d) page.drawSvgPath(d, {x: o[0], y: o[1], color: rgb(0, 0, 1 / 255), rotate: degrees(ang), borderWidth: 0});
+    // 看不到的文字層：可以搜尋、複製，之後再改字或轉 Word 都讀得到
+    page.drawText(t, {x: o[0], y: o[1], size, font, opacity: 0, rotate: degrees(ang)});
+  }
+  const f = new File([await lib.save()], it.file.name, {type: 'application/pdf'});
+  f.orig = it.orig || it.file;
+  f.edits = ch.map(l => ({p: l.p, x0: l.x0, top: l.top, t: lineNow(l)}));
+  return f;
+}
+$('#esave').addEventListener('click', async () => {
+  if (!ed) return;
+  const b = $('#esave'), it = ed.it;
+  b.disabled = true; b.textContent = '儲存中…';
+  try {
+    const f = it.kind === 'docx' ? await saveDocx(it) : it.kind === 'xlsx' ? await saveSheet(it) : await savePdf(it);
+    if (f) {
+      // 換成改過的檔案，重新排版；每頁的方向、旋轉設定保留
+      const k = items.indexOf(it);
+      it.box?.remove();
+      const nit = {id: ++uid, file: f, kind: it.kind, one: it.one, rot: it.rot, ori: it.ori, edited: f !== it.orig};
+      if (f.orig) { nit.orig = f.orig; nit.edits = f.edits; }
+      if (k >= 0) items[k] = nit;
+      closeEdit(); build();
+    } else closeEdit();
+  } catch (e) { console.error(e); say('儲存修改失敗：' + (e.message || e)); }
+  finally { b.disabled = false; b.textContent = '儲存修改'; }
+});
+$('#ecancel').addEventListener('click', () => {
+  const dirty = ed && (ed.ps || []).some(p => pText(p) !== p.dataset.o) || (ed?.cells || []).some(c => c.td.innerText.replace(/\n$/, '') !== c.td.dataset.o) || (ed?.lines || []).some(l => lineNow(l) !== (l.was != null ? l.was : l.o));
+  if (dirty && !confirm('改過的字還沒儲存，確定要關掉嗎？')) return;
+  closeEdit();
+});
+$('#epages').addEventListener('keydown', edKey);
+$('#epages').addEventListener('input', e => { const d = e.target.closest?.('.eln'); if (d) d.classList.add('chg'); });
 
 // 預覽成品：全螢幕顯示實際輸出的 PDF，每一頁照真實比例
 let vjob = 0;
@@ -2110,6 +2412,7 @@ async function view(bytes, title) {
 function unview() { vjob++; $('#viewer').hidden = true; $('#vpages').innerHTML = ''; document.body.style.overflow = ''; }
 $('#vclose').addEventListener('click', unview);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#viewer').hidden) unview(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#editor').hidden) $('#ecancel').click(); });
 $('#vAll').addEventListener('click', () => merged && view(merged, fname() + '（合併後成品）').catch(e => { unview(); say('預覽失敗：' + (e.message || e)); }));
 $('#vBook').addEventListener('click', async () => {
   if (!merged) return;
@@ -2127,7 +2430,7 @@ const STEPS = [
   ['.m4', '設定邊界', '填上、下、左、右要留多少空白（公釐）。勾「四邊一起改」時，改一格四邊都會跟著變。'],
   ['#book', '印成小冊子', '要印成對摺的小冊子時勾這個。頁數不是 4 的倍數時，會問你空白頁要加在哪裡；還可以下載「小冊子 PDF」，頁面已照印刷順序排好，雙面印出來對摺就完成。'],
   ['#trim', '裁掉原本的空白', '每份檔案原本的留白都不一樣。勾著這個，會先裁掉原本的空白，再照你的邊界重新排，邊界才會真的一樣。'],
-  ['#out', '檔案清單與預覽', '加入的檔案會列在這裡，每一頁排好的樣子顯示在下方，虛線就是邊界。Word、Excel 檔旁邊可以勾「照原檔分頁，不跨頁」：原檔每一頁（Excel 是每個工作表）的內容會完整放在同一頁；內容看起來小會自動放大，太多會縮小，不會切到字。每一頁下方也可以單獨選直式或橫式。'],
+  ['#out', '檔案清單與預覽', '加入的檔案會列在這裡，每一頁排好的樣子顯示在下方，虛線就是邊界。Word、Excel 檔旁邊可以勾「照原檔分頁，不跨頁」：原檔每一頁（Excel 是每個工作表）的內容會完整放在同一頁；內容看起來小會自動放大，太多會縮小，不會切到字。每一頁下方也可以單獨選直式或橫式。每個檔案旁邊的「改字」可以直接在網站上改：Word 點文字、Excel 點儲存格、PDF 點那一行字，改完按「儲存修改」，預覽和下載的 PDF、Word 都會用改好的字。'],
   ['#bar', '預覽與下載', '按「預覽成品」可以全螢幕看合併後實際的樣子，一頁一頁往下捲。確認沒問題，再下載合併後的 PDF 或 Word。「合併 Word（可編輯）」可以直接改字：Word 保留原本文字，Excel 變成表格，PDF 的文字和表格會重建成可以改的文字和表格（位置跟原本一樣；掃描的 PDF 和照片才以圖片放入）；「不可改」的版本每頁是一張圖，版面跟 PDF 完全一樣。檔案清單裡，每個檔案也能單獨下載；Word、Excel 檔還能下載改好版面、可以繼續編輯的版本。要分享給別人只供參考，請在版面設定勾「設為唯讀」，或直接傳 PDF。'],
   ['#pnote', '列印時', '印的時候請選「實際大小」或「100%」，不要選「符合頁面大小」，印出來才會跟設定一樣。']
 ];

@@ -70,16 +70,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #ecancel{background:#f3e6c4;color:#3a2e1a}
 #epages{flex:1;overflow:auto;padding:20px 12px 80px;display:flex;flex-direction:column;align-items:center;gap:8px;-webkit-overflow-scrolling:touch}
 #epages .pn{color:#e8dcc4;font-size:13px;margin:4px 0 18px}
-#epages .edoc{width:100%;overflow:auto}
+#epages .edoc{flex:none;width:100%;overflow:auto}
 #epages .edoc .docx-wrapper{background:transparent;padding:0}
 #epages [contenteditable=true]{outline:none;cursor:text}
 #epages .edoc p[contenteditable=true]:hover,#epages .edoc p[contenteditable=true]:focus{box-shadow:0 0 0 2px #f0a04b80;border-radius:2px}
-#epages .esheet{background:#fff;padding:14px;max-width:100%;overflow:auto;border-radius:6px}
+#epages .esheet{flex:none;background:#fff;padding:14px;max-width:100%;overflow:auto;border-radius:6px}
 #epages .esheet table{border-collapse:collapse;font-size:14px}
 #epages .esheet td{border:1px solid #c9bfae;padding:6px 8px;min-width:48px;white-space:pre-wrap}
 #epages .esheet td:focus{background:#fff6e0;box-shadow:inset 0 0 0 2px #f0a04b}
 #epages .esn{font-weight:700;margin:0 0 8px}
-#epages .epg{position:relative;background:#fff;box-shadow:0 4px 18px #0009;max-width:100%}
+#epages .epg{flex:none;position:relative;background:#fff;box-shadow:0 4px 18px #0009;max-width:100%}
 #epages .epg canvas{position:absolute;inset:0;width:100%;height:100%}
 #epages .eln{position:absolute;white-space:pre;color:transparent;caret-color:#000;border-radius:2px;padding:0 1px;font-family:var(--df,"Noto Serif TC",serif)}
 #epages .eln:hover{box-shadow:0 0 0 1.5px #f0a04b}
@@ -1093,7 +1093,7 @@ async function render(o) {
   const pages = live.reduce((a, it) => a + (it.us ? it.us.length : 0), 0);
   $('#list').innerHTML = items.map((it, k) => `<li data-id="${it.id}"><span class="nm">${esc(it.file.name)}</span>` +
     (it.err ? `<span class="err">${esc(it.err)}</span>` : `<span class="pg">${it.us ? it.us.length : '…'} 頁</span>` +
-      (it.parts ? `<label class="one"><input type="checkbox" data-a="one" ${it.one ? 'checked' : ''}>照原檔分頁，不跨頁</label>` : '')) +
+      (it.parts || it.kind === 'pdf' ? `<label class="one"><input type="checkbox" data-a="one" ${it.one ? 'checked' : ''}>照原檔分頁，不跨頁</label>` : '')) +
     `<button data-a="up" ${k ? '' : 'disabled'} aria-label="往前移">上移</button><button data-a="down" ${k < items.length - 1 ? '' : 'disabled'} aria-label="往後移">下移</button>` +
     (it.edited ? '<span class="pg">（已改字）</span>' : '') +
     (it.err || it.kind === 'img' ? '' : `<button data-a="edit">改字</button>`) +
@@ -1170,7 +1170,7 @@ function add(files) {
       : ext === 'docx' ? 'docx'
       : ['xlsx', 'xls', 'xlsm', 'csv', 'ods'].includes(ext) ? 'xlsx'
       : f.type.startsWith('image/') ? 'img' : '';
-    const it = {id: ++uid, file: f, kind};
+    const it = {id: ++uid, file: f, kind, one: kind === 'pdf'}; // PDF 預設照原檔分頁：原本同一頁的內容不拆開
     if (!kind) it.err = ext === 'doc' ? '舊版 .doc 請先在 Word 另存成 .docx 或 PDF' : '不支援這種檔案，請先轉成 PDF';
     items.push(it);
   }

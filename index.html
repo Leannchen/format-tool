@@ -38,6 +38,9 @@ select,input[type=number],input[type=text]{display:block;width:100%;margin-top:5
 .m4 label{font-size:14px;font-weight:600}
 .m3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;margin-bottom:4px}
 .m3 label{font-size:14px;font-weight:600}
+.bld{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:6px 0 4px;font-size:14px;font-weight:600}
+.bld label{display:flex;align-items:center;gap:6px;min-height:40px;cursor:pointer}
+.bld input{width:20px;height:20px;accent-color:var(--org)}
 .m3 select{width:100%}
 .hint{font-size:13px;color:var(--mute);margin:0 0 14px}
 .chk{display:flex;gap:10px;align-items:flex-start;min-height:44px;font-size:15px;margin-bottom:8px;cursor:pointer}
@@ -197,7 +200,8 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 <label>中標<select id="fsH2"><option value="">照原檔</option><option value="12">12 pt</option><option value="13">13 pt</option><option value="14">14 pt</option><option value="15">15 pt</option><option value="16">16 pt</option><option value="18">18 pt</option><option value="20">20 pt</option></select></label>
 <label>內文<select id="fsB"><option value="">照原檔</option><option value="10">10 pt</option><option value="10.5">10.5 pt</option><option value="11">11 pt</option><option value="12">12 pt</option><option value="13">13 pt</option><option value="14">14 pt</option><option value="16">16 pt</option></select></label>
 </div>
-<p class="hint">程式會依原檔字的大小，自動分出大標、中標、內文。選「照原檔」就不改。</p>
+<div class="bld" id="bold"><span>粗體</span><label><input type="checkbox" id="bH1">大標</label><label><input type="checkbox" id="bH2">中標</label><label><input type="checkbox" id="bB">內文</label></div>
+<p class="hint">程式會依原檔字的大小，自動分出大標、中標、內文。選「照原檔」就不改；勾「粗體」的那一種字會變粗體，沒勾就照原檔。</p>
 <div class="m3" id="gap">
 <label>行距<select id="lsp"><option value="">照原檔</option><option value="1">單行</option><option value="1.15">1.15 倍</option><option value="1.5">1.5 倍</option><option value="2">2 倍</option></select></label>
 <label>段落間距<select id="psp"><option value="">照原檔</option><option value="0">0 pt</option><option value="3">3 pt</option><option value="6">6 pt</option><option value="12">12 pt</option><option value="18">18 pt</option></select></label>
@@ -283,7 +287,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 const $ = s => document.querySelector(s);
 const MM = 72 / 25.4;
 const PAPERS = {A4:[210,297],A3:[297,420],A5:[148,210],B5:[182,257],B4:[257,364],Letter:[215.9,279.4]};
-const IDS = ['paper','orient','font','mt','mb','ml','mr','mlink','trim','fit','valign','fname','ro','book','bpos','bafter','bsheet','fsH1','fsH2','fsB','just','lsp','psp','csp','tdir','align','eqcol'];
+const IDS = ['paper','orient','font','mt','mb','ml','mr','mlink','trim','fit','valign','fname','ro','book','bpos','bafter','bsheet','fsH1','fsH2','fsB','bH1','bH2','bB','just','lsp','psp','csp','tdir','align','eqcol'];
 const items = [];
 let book = {N: 0, k: 0, at: 0, blanks: []};
 let uid = 0, merged = null, running = false, again = false, timer = 0, dl = null;
@@ -454,9 +458,9 @@ function alignApply(el, on) {
 }
 // 把選的字級套上去；s0 是這份檔案印出來的縮放比例，用來換算成實際 pt
 function sizeApply(el, o, s0) {
-  const t = [o.fsB, o.fsH1, o.fsH2].map(v => parseFloat(v) || 0);
+  const t = [o.fsB, o.fsH1, o.fsH2].map(v => parseFloat(v) || 0), bo = [o.bB, o.bH1, o.bH2];
   const lm = parseFloat(o.lsp) || 0, pg = o.psp === '' ? null : parseFloat(o.psp) || 0, cg = o.csp === '' ? null : parseFloat(o.csp) || 0;
-  if (!t.some(Boolean) && !lm && pg == null && cg == null && !el.dataset.fsOn) return false;
+  if (!t.some(Boolean) && !bo.some(Boolean) && !lm && pg == null && cg == null && !el.dataset.fsOn) return false;
   el.dataset.fsOn = '1';
   const px = pt => pt / (0.75 * s0); // 印出來的 pt 換成畫面上的 px
   const set = (e, k, v) => v == null ? e.style.removeProperty(k) : e.style.setProperty(k, v, 'important');
@@ -470,6 +474,12 @@ function sizeApply(el, o, s0) {
       set(e, 'font-size', e.dataset.fs0 * f + 'px');
       set(e, 'line-height', lh ? lh + 'px' : e.dataset.lh0 ? e.dataset.lh0 * f + 'px' : null);
       set(e, 'letter-spacing', cg != null ? px(cg) + 'px' : +e.dataset.ls0 ? e.dataset.ls0 + 'px' : null);
+    }
+    // 粗體：勾了就整段變粗；沒勾就還原原本的粗細
+    for (const e of [p, ...p.querySelectorAll('*')]) {
+      if (e.dataset.fw0 == null) e.dataset.fw0 = e.style.getPropertyValue('font-weight');
+      if (bo[+p.dataset.tier]) set(e, 'font-weight', '700');
+      else if (e.dataset.fw0) e.style.setProperty('font-weight', e.dataset.fw0); else e.style.removeProperty('font-weight');
     }
     if (p.dataset.mt0 != null) {
       set(p, 'margin-top', (pg != null ? 0 : +p.dataset.mt0) + 'px');
@@ -813,7 +823,7 @@ const units = units0;
 
 async function units0(it, o) {
   const trim = o.trim;
-  const key = it.parts ? [trim, !!it.one, !!o.align, o.fit === 'width', !!o.eqcol, o.font, o.fsH1, o.fsH2, o.fsB, o.just, o.lsp, o.psp, o.csp, o.tdir, o.paper, o.orient, o.mt, o.mb, o.ml, o.mr, JSON.stringify(it.ori || {}), JSON.stringify(it.rot || {})].join('|') : String(trim);
+  const key = it.parts ? [trim, !!it.one, !!o.align, o.fit === 'width', !!o.eqcol, o.font, o.fsH1, o.fsH2, o.fsB, o.bH1, o.bH2, o.bB, o.just, o.lsp, o.psp, o.csp, o.tdir, o.paper, o.orient, o.mt, o.mb, o.ml, o.mr, JSON.stringify(it.ori || {}), JSON.stringify(it.rot || {})].join('|') : String(trim);
   if (it.u && it.u[key]) return it.u[key];
   if (it.parts) return (it.u = {[key]: await flow(it, o)})[key];
   it.u = it.u || {};
@@ -1871,8 +1881,8 @@ function rPrOf(x, r) { return kid(r, 'rPr') || r.insertBefore(x.createElementNS(
 const textParas = x => [...x.getElementsByTagNameNS(W_NS, 'p')].filter(p => p.getElementsByTagNameNS(W_NS, 't').length);
 // 字級：用預覽時分好的大標／中標／內文（依文字比對段落），把整段字改成選的 pt
 function sizeWord(x, it, o) {
-  const t = [o.fsB, o.fsH1, o.fsH2].map(v => parseFloat(v) || 0);
-  if (!t.some(Boolean) || !it.box) return;
+  const t = [o.fsB, o.fsH1, o.fsH2].map(v => parseFloat(v) || 0), bo = [o.bB, o.bH1, o.bH2];
+  if ((!t.some(Boolean) && !bo.some(Boolean)) || !it.box) return;
   const norm = v => v.replace(/\s+/g, '');
   const fsp = [...it.box.querySelectorAll('.fsp')].map(p => [norm(p.textContent), +p.dataset.tier, +p.dataset.sz * 0.75, +(p.closest('[data-body]')?.dataset.body || 16) * 0.75]);
   let j = 0;
@@ -1882,13 +1892,16 @@ function sizeWord(x, it, o) {
     let m = null;
     for (let k = j; k < Math.min(fsp.length, j + 8); k++) if (fsp[k][0] === txt) { m = fsp[k]; j = k + 1; break; }
     if (!m) continue;
-    const pt = t[m[1]] || (t[0] ? m[2] * t[0] / m[3] : 0);
-    if (!pt) continue;
+    const pt = t[m[1]] || (t[0] ? m[2] * t[0] / m[3] : 0), bold = bo[m[1]];
+    if (!pt && !bold) continue;
     const hp = String(Math.round(pt * 2));
     for (const r of [...p.getElementsByTagNameNS(W_NS, 'r')]) {
       const rp = rPrOf(x, r);
-      put(x, rp, 'sz', RPR_ORDER).setAttributeNS(W_NS, 'w:val', hp);
-      put(x, rp, 'szCs', RPR_ORDER).setAttributeNS(W_NS, 'w:val', hp);
+      if (pt) {
+        put(x, rp, 'sz', RPR_ORDER).setAttributeNS(W_NS, 'w:val', hp);
+        put(x, rp, 'szCs', RPR_ORDER).setAttributeNS(W_NS, 'w:val', hp);
+      }
+      if (bold) for (const k of ['b', 'bCs']) put(x, rp, k, RPR_ORDER).setAttributeNS(W_NS, 'w:val', '1');
     }
   }
 }
@@ -2461,7 +2474,7 @@ const STEPS = [
   ['#drop', '放入檔案', '把要整理的 PDF、Word、Excel 或照片拖到這裡。手機上點一下，就能從「檔案」或「相簿」選，一次可以選很多個。'],
   ['#paper', '選紙張和方向', '選好要印的紙張大小。方向用「依每頁內容自動」時，寬的頁面會自動排成橫式。'],
   ['#font', '選字型', 'Word 和 Excel 檔可以選新細明體、標楷體或黑體。iPhone、Android、電腦排出來都一樣。'],
-  ['#fsz', '字的大小與對齊', '可以分別設定大標、中標、內文印出來是幾 pt。程式會照原檔字的大小自動分辨哪些是標題。選「照原檔」就不改。下方勾「文字左右對齊」，換行的每一行左右都會切齊。只對 Word、Excel 有效，PDF 和照片的字是固定的。'],
+  ['#fsz', '字的大小與對齊', '可以分別設定大標、中標、內文印出來是幾 pt，也可以勾「粗體」讓那一種字變粗。程式會照原檔字的大小自動分辨哪些是標題。選「照原檔」就不改。下方勾「文字左右對齊」，換行的每一行左右都會切齊。只對 Word、Excel 有效，PDF 和照片的字是固定的。'],
   ['#gap', '間距', '行距是同一段上下兩行的距離；段落間距是每段結束後空多少；字距是字和字之間再加多少。選「照原檔」就不改。'],
   ['.m4', '設定邊界', '填上、下、左、右要留多少空白（公釐）。勾「四邊一起改」時，改一格四邊都會跟著變。'],
   ['#book', '印成小冊子', '要印成對摺的小冊子時勾這個。頁數不是 4 的倍數時，會問你空白頁要加在哪裡；還可以下載「小冊子 PDF」，頁面已照印刷順序排好，雙面印出來對摺就完成。'],

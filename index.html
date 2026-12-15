@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>文件格式統一</title>
+<title>格式化＆轉檔</title>
 <meta name="claude:search" content="把 PDF、Word、Excel 和圖片丟進來，每一頁都重新排到同一種紙張、同樣的邊界，手機和電腦結果一致的線上工具。可選新細明體、標楷體或黑體，可設定大標、中標、內文字級，先裁掉原檔空白再縮放，Word、Excel 可勾「照原檔分頁」讓每頁內容不跨頁，可補空白頁並排成小冊子印刷順序，每一頁也能單獨選直式或橫式，最後下載合併 PDF、合併 Word，或改好版面的可編輯 Word／Excel。第一次開啟有聚光燈式的使用教學。米黃色頂欄配白色紙張預覽。">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="格式統一">
+<meta name="apple-mobile-web-app-title" content="格式化＆轉檔">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Inter:wght@400;600&family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@400;700&family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -88,6 +88,9 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 #stage .xl{display:table;background:#fff;margin-bottom:40px}
 #stage .xl table{border-collapse:collapse;font-size:13px;line-height:1.4}
 #stage .xl td{border:1px solid #888;padding:3px 6px;white-space:nowrap;vertical-align:top}
+#stage .eqc table.eq{table-layout:fixed!important;width:100%!important;margin-left:0!important;margin-right:0!important}
+#stage .eqc table.eq td,#stage .eqc table.eq th{white-space:normal!important;overflow-wrap:anywhere}
+#stage .xl.eqc{display:block}
 .hd{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
 #help{background:#3a2e1a;border-color:#3a2e1a;color:#fff}
 #tour{position:fixed;inset:0;z-index:50}
@@ -142,7 +145,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 </head>
 <body>
 <header class="band"><div class="wrap">
-<div class="hd"><h1>文件格式統一</h1><button id="help" type="button">使用教學</button></div>
+<div class="hd"><h1>格式化＆轉檔</h1><button id="help" type="button">使用教學</button></div>
 <div class="tabs" role="tablist" aria-label="功能"><button type="button" role="tab" id="tabFmt" aria-selected="true" aria-controls="pgFmt">格式統一</button><button type="button" role="tab" id="tabCv" aria-selected="false" aria-controls="pgCv">檔案互轉</button></div>
 <div id="hFmt">
 <p>把 PDF、Word、Excel 和圖片丟進來，每一頁都排到同一種紙張、同樣的邊界。不管用 iPhone、Android 或電腦，排出來的版面都一樣。檔案只在你的裝置上處理，不會上傳；每個人只看得到自己放進來的檔案，別人看不到。</p>
@@ -189,7 +192,8 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 <label class="chk"><input type="checkbox" id="mlink" checked>四邊一起改</label>
 <label class="chk"><input type="checkbox" id="trim" checked><span>先裁掉原檔的空白邊<br><small style="color:var(--mute)">每份檔案原本的留白不同，裁掉後邊界才會真的一樣</small></span></label>
 <label class="chk"><input type="checkbox" id="align" checked><span>每一頁的線條對齊前一頁<br><small style="color:var(--mute)">同樣大小的頁面用同一個裁切範圍和比例，表格線、標題、文字行疊起來會在同一個位置</small></span></label>
-<label class="f">縮放<select id="fit"><option value="fit">放大或縮小，填滿版面</option><option value="shrink">只縮小，不放大</option><option value="same">所有頁面用同一個比例</option></select></label>
+<label class="chk"><input type="checkbox" id="eqcol" checked><span>表格每一欄一樣寬（Word、Excel 檔）<br><small style="color:var(--mute)">表格拉滿左右邊界，中間每一格寬度相同；PDF 和圖片無法重排，只能整頁縮放</small></span></label>
+<label class="f">縮放<select id="fit"><option value="width">左右對齊邊界（每頁內容撐滿左右，太長就接下一頁）</option><option value="fit">放大或縮小，整頁放進一頁</option><option value="shrink">只縮小，不放大</option><option value="same">所有頁面用同一個比例</option></select></label>
 <label class="chk"><input type="checkbox" id="book"><span>要印成小冊子（頁數補成 4 的倍數）<br><small style="color:var(--mute)">頁數不夠時，會問你空白頁要加在哪裡</small></span></label>
 <label class="chk"><input type="checkbox" id="ro"><span>下載的 Word／Excel 設為唯讀（僅供參考）<br><small style="color:var(--mute)">別人打開時不能直接修改；PDF 本來就不能編輯</small></span></label>
 <label class="f">垂直位置<select id="valign"><option value="center">置中</option><option value="top">靠上</option></select></label>
@@ -254,7 +258,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 const $ = s => document.querySelector(s);
 const MM = 72 / 25.4;
 const PAPERS = {A4:[210,297],A3:[297,420],A5:[148,210],B5:[182,257],B4:[257,364],Letter:[215.9,279.4]};
-const IDS = ['paper','orient','font','mt','mb','ml','mr','mlink','trim','fit','valign','fname','ro','book','bpos','bafter','bsheet','fsH1','fsH2','fsB','just','lsp','psp','csp','tdir','align'];
+const IDS = ['paper','orient','font','mt','mb','ml','mr','mlink','trim','fit','valign','fname','ro','book','bpos','bafter','bsheet','fsH1','fsH2','fsB','just','lsp','psp','csp','tdir','align','eqcol'];
 const items = [];
 let book = {N: 0, k: 0, at: 0, blanks: []};
 let uid = 0, merged = null, running = false, again = false, timer = 0, dl = null;
@@ -293,12 +297,13 @@ const say = t => { $('#msg').textContent = t || ''; };
 // 設定記憶
 try {
   const s = JSON.parse(localStorage.getItem('fmt-opts') || '{}');
+  if (!s.fit2) delete s.fit;
   for (const id of IDS) if (id in s) { const el = $('#' + id); el.type === 'checkbox' ? el.checked = s[id] : el.value = s[id]; }
 } catch (e) {}
 function opts() {
   const o = {};
   for (const id of IDS) { const el = $('#' + id); o[id] = el.type === 'checkbox' ? el.checked : el.value; }
-  try { localStorage.setItem('fmt-opts', JSON.stringify(o)); } catch (e) {}
+  try { localStorage.setItem('fmt-opts', JSON.stringify({...o, fit2: 1})); } catch (e) {}
   const n = id => Math.max(0, Math.min(80, parseFloat(o[id]) || 0)) * MM;
   return {...o, m: {t: n('mt'), b: n('mb'), l: n('ml'), r: n('mr')}};
 }
@@ -613,8 +618,42 @@ function inkRight(el, r, pl) {
   return m - pl;
 }
 
+// 表格每一欄一樣寬：版心寬度平均分給每一欄（合併的格子佔幾欄就幾倍寬）
+function eqTables(part, on, it) {
+  const el = part.el;
+  el.classList.toggle('eqc', !!on);
+  for (const t of el.querySelectorAll('table')) {
+    if (t.parentElement.closest('table')) continue;
+    if (!t.dataset.cg) {
+      t.dataset.cg = '1';
+      const n = Math.max(1, ...[...t.rows].map(r => [...r.cells].reduce((a, c) => a + (c.colSpan || 1), 0)));
+      let cg = t.querySelector(':scope > colgroup');
+      t.dataset.cgHtml = cg ? cg.outerHTML : '';
+      t.dataset.n = n;
+    }
+    t.classList.toggle('eq', !!on);
+    const old = t.querySelector(':scope > colgroup');
+    if (on) {
+      const cg = document.createElement('colgroup');
+      cg.innerHTML = `<col style="width:${100 / +t.dataset.n}%">`.repeat(+t.dataset.n);
+      if (old) old.replaceWith(cg); else t.prepend(cg);
+    } else if (old) {
+      if (t.dataset.cgHtml) old.outerHTML = t.dataset.cgHtml; else old.remove();
+    }
+  }
+  if (it.kind === 'xlsx') {
+    // Excel 表格寬度：版心寬（約 680px），欄位很多時照原本寬度
+    const t = el.querySelector('table');
+    if (t) { el.style.width = ''; if (on) { t.classList.remove('eq'); const w = Math.max(680, t.getBoundingClientRect().width); t.classList.add('eq'); el.style.width = w + 'px'; } }
+  }
+}
 async function flow(it, o) {
-  if (it.kind === 'xlsx') for (const part of it.parts) part.el.classList.toggle('vert', o.tdir === 'v');
+  for (const part of it.parts) eqTables(part, o.eqcol, it);
+  if (it.kind === 'xlsx') for (const part of it.parts) {
+    part.el.classList.toggle('vert', o.tdir === 'v');
+    // 左右對齊：表格至少拉到版心寬度，框線才會碰到左右邊界（字不會因此放大）
+    const t = part.el.querySelector('table'); if (t) t.style.minWidth = o.fit === 'width' ? '680px' : '';
+  }
   if (it.one && it.kind === 'xlsx') return whole(it, o);
   const out = [];
   await fonts(it.box, o);
@@ -723,6 +762,7 @@ async function drawUnit(doc, page, it, u, bx, by, s) {
 
 // Excel 照原檔分頁：每個工作表完整放在一頁（手機記憶體有限，每張圖控制在約 1400 萬像素）
 async function whole(it, o) {
+  for (const part of it.parts) eqTables(part, o.eqcol, it);
   await fonts(it.box, o);
   const out = [];
   for (const part of it.parts) {
@@ -748,7 +788,7 @@ const units = units0;
 
 async function units0(it, o) {
   const trim = o.trim;
-  const key = it.parts ? [trim, !!it.one, !!o.align, o.font, o.fsH1, o.fsH2, o.fsB, o.just, o.lsp, o.psp, o.csp, o.tdir, o.paper, o.orient, o.mt, o.mb, o.ml, o.mr, JSON.stringify(it.ori || {}), JSON.stringify(it.rot || {})].join('|') : String(trim);
+  const key = it.parts ? [trim, !!it.one, !!o.align, o.fit === 'width', !!o.eqcol, o.font, o.fsH1, o.fsH2, o.fsB, o.just, o.lsp, o.psp, o.csp, o.tdir, o.paper, o.orient, o.mt, o.mb, o.ml, o.mr, JSON.stringify(it.ori || {}), JSON.stringify(it.rot || {})].join('|') : String(trim);
   if (it.u && it.u[key]) return it.u[key];
   if (it.parts) return (it.u = {[key]: await flow(it, o)})[key];
   it.u = it.u || {};
@@ -760,7 +800,7 @@ async function units0(it, o) {
       let box = {l: cb.x, b: cb.y, r: cb.x + cb.width, t: cb.y + cb.height};
       if (trim) {
         const jp = await it.js.getPage(i + 1), v0 = jp.getViewport({scale: 1});
-        const vp = jp.getViewport({scale: Math.min(2, 800 / Math.max(v0.width, v0.height))});
+        const vp = jp.getViewport({scale: Math.min(3, 3000 / Math.max(v0.width, v0.height))});
         const cv = document.createElement('canvas');
         cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
         const ctx = cv.getContext('2d', {willReadFrequently: true});
@@ -774,7 +814,7 @@ async function units0(it, o) {
         }
       }
       const w = box.r - box.l, h = box.t - box.b;
-      out.push({it, i, box, rot, w, h, cw: rot % 180 ? h : w, ch: rot % 180 ? w : h, akey: ['pdf', rot % 180, ...[cb.x, cb.y, cb.width, cb.height].map(Math.round)].join('|')});
+      out.push({it, i, box, rot, w, h, pland: (rot % 180 ? cb.height > cb.width : cb.width > cb.height), cw: rot % 180 ? h : w, ch: rot % 180 ? w : h, akey: ['pdf', rot % 180, ...[cb.x, cb.y, cb.width, cb.height].map(Math.round)].join('|')});
     }
   } else {
     const b = it.bmp;
@@ -807,9 +847,12 @@ function paper(o, land) {
 }
 function layout(u, o, ov) {
   const mode = ov || o.orient;
-  const land = mode === 'landscape' || (mode === 'auto' && (u.flow ? u.land : u.cw > u.ch * 1.02));
+  // 左右對齊模式：PDF 頁照原檔紙張的直橫，不看內容形狀
+  const land = mode === 'landscape' || (mode === 'auto' && (u.flow ? u.land : o.fit === 'width' && u.pland != null ? u.pland : u.cw > u.ch * 1.02));
   const P = paper(o, land);
   let fit = Math.min(P.bw / u.cw, P.bh / u.ch);
+  // 左右對齊邊界：照寬度放大縮小；只超出一點點時借用下邊界的空間（最多下邊界的八成），不另外加頁
+  if (o.fit === 'width' && u.ch * P.bw / u.cw <= P.bh + 0.8 * o.m.b) fit = P.bw / u.cw;
   // 自動放大有上限：最多放到原本字級的 cap 倍，避免只有幾行字的頁面字變得太大
   if (u.fw && u.cap) fit = Math.min(fit, P.bw / u.fw * u.cap);
   return {...P, fit};
@@ -824,13 +867,18 @@ async function alignUnits(list) {
   for (const g of Object.values(groups)) {
     if (g.length < 2) continue;
     if (g[0].box) {
-      const B = {l: Math.min(...g.map(u => u.box.l)), b: Math.min(...g.map(u => u.box.b)), r: Math.max(...g.map(u => u.box.r)), t: Math.max(...g.map(u => u.box.t))};
-      const w = B.r - B.l, h = B.t - B.b;
-      for (const u of g) fix.set(u, {...u, box: B, w, h, cw: u.rot % 180 ? h : w, ch: u.rot % 180 ? w : h});
-    } else {
-      const C = [Math.min(...g.map(u => u.c[0])), Math.min(...g.map(u => u.c[1])), Math.max(...g.map(u => u.c[2])), Math.max(...g.map(u => u.c[3]))];
-      const key = C.join(',');
+      // 左右範圍取聯集（每頁同一個比例、同一個左右位置，欄線會對齊）；上下照每頁自己的內容，不會多出空白
+      const l = Math.min(...g.map(u => u.box.l)), r = Math.max(...g.map(u => u.box.r)), vert = g[0].rot % 180;
+      const B = vert ? null : {l, r};
       for (const u of g) {
+        const box = vert ? {...u.box, b: Math.min(...g.map(v => v.box.b)), t: Math.max(...g.map(v => v.box.t))} : {...u.box, ...B};
+        const w = box.r - box.l, h = box.t - box.b;
+        fix.set(u, {...u, box, w, h, cw: u.rot % 180 ? h : w, ch: u.rot % 180 ? w : h});
+      }
+    } else {
+      const x0 = Math.min(...g.map(u => u.c[0])), x1 = Math.max(...g.map(u => u.c[2]));
+      for (const u of g) {
+        const C = [x0, u.c[1], x1, u.c[3]], key = C.join(',');
         const it = u.it;
         it.ac = it.ac || {};
         if (!it.ac[key]) {
@@ -847,6 +895,84 @@ async function alignUnits(list) {
   for (const it of list) it.us = it.us.map(u => fix.get(u) || u);
 }
 const cv0 = px => px * 72 / 150;
+// 左右對齊邊界：每頁內容都放大或縮小到剛好撐滿左右邊界；放不下的長頁面在兩行字之間接到下一頁
+async function splitUnits(list, o) {
+  for (const it of list) {
+    if (it.one) continue; // 照原檔分頁：一頁原檔就是一頁，不拆
+    const out = [];
+    for (const [k, u] of it.us.entries()) {
+      if ((it.rot || {})[k] || u.rot || !u.cw || !u.ch || u.xr) { out.push(u); continue; }
+      const L = layout(u, o, (it.ori || {})[k]), maxH = L.bh * u.cw / L.bw;
+      if (u.ch * L.bw / u.cw <= L.bh + 0.8 * o.m.b + 0.5) { out.push(u); continue; }
+      try {
+        const ps = u.box ? await splitPdf(it, u, maxH) : u.img ? await splitImg(it, u, maxH) : [u];
+        // 拆開的每一頁維持同一個紙張方向
+        out.push(...(ps.length > 1 ? ps.map(q => ({...q, flow: true, land: L.pw > L.ph})) : ps));
+      }
+      catch (e) { console.error(e); out.push(u); }
+    }
+    it.us = out;
+  }
+}
+// 在 cv 上從上往下切成每段不超過 maxPx 高，盡量切在空白列；找不到空白列回傳 null（圖片類不硬切）
+function cutRows(cv, maxPx, hard) {
+  const rows = [];
+  let y = 0;
+  while (cv.height - y > maxPx * 1.003) {
+    const h = Math.floor(maxPx), sub = document.createElement('canvas');
+    sub.width = cv.width; sub.height = h;
+    sub.getContext('2d').drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+    const b = blank(sub, h * 0.4, h - 2);
+    sub.width = 0;
+    if (b <= 0 && !hard) return null;
+    const cut = y + (b > 0 ? b : h);
+    rows.push([y, cut]); y = cut;
+  }
+  rows.push([y, cv.height]);
+  return rows;
+}
+async function splitPdf(it, u, maxH) {
+  const jp = await it.js.getPage(u.i + 1), v0 = jp.getViewport({scale: 1});
+  const k = Math.min(3, 2400 / Math.max(v0.width, v0.height)), vp = jp.getViewport({scale: k});
+  const full = document.createElement('canvas');
+  full.width = Math.ceil(vp.width); full.height = Math.ceil(vp.height);
+  const fx = full.getContext('2d'); fx.fillStyle = '#fff'; fx.fillRect(0, 0, full.width, full.height);
+  await jp.render({canvasContext: fx, viewport: vp}).promise;
+  const [x0, y0] = vp.convertToViewportPoint(u.box.l, u.box.t), [x1, y1] = vp.convertToViewportPoint(u.box.r, u.box.b);
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(x1 - x0)); cv.height = Math.max(1, Math.round(y1 - y0));
+  cv.getContext('2d').drawImage(full, Math.round(x0), Math.round(y0), cv.width, cv.height, 0, 0, cv.width, cv.height);
+  full.width = 0;
+  // 每一段去掉上面的空白，接下去的頁面也從上邊界開始；全空白的段落不要
+  const rows = cutRows(cv, maxH * k, true).map(([a, b]) => { const s = document.createElement('canvas'); s.width = cv.width; s.height = Math.max(1, b - a); s.getContext('2d').drawImage(cv, 0, a, cv.width, s.height, 0, 0, cv.width, s.height); const f = ink(s); s.width = 0; return f ? [a + f[1], b] : null; }).filter(Boolean);
+  cv.width = 0;
+  return rows.map(([a, b]) => {
+    const t = u.box.t - a / k, bb = u.box.t - b / k, h = t - bb;
+    return {...u, box: {...u.box, t, b: bb}, h, ch: h, top: true, akey: undefined};
+  });
+}
+async function splitImg(it, u, maxH) {
+  const bm = await createImageBitmap(new Blob([u.img]));
+  const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height;
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(bm, 0, 0);
+  const ppt = bm.height / (u.ih || u.ch);
+  const rows = cutRows(cv, maxH * ppt, it.kind !== 'img' && it.kind !== 'image');
+  if (!rows) { cv.width = 0; return [u]; }
+  const out = [];
+  for (let [a, b] of rows) {
+    let c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = Math.max(1, b - a);
+    c2.getContext('2d').drawImage(cv, 0, a, cv.width, c2.height, 0, 0, cv.width, c2.height);
+    const fi = ink(c2);
+    if (!fi) { c2.width = 0; continue; }
+    if (fi[1] > 0) { const c3 = document.createElement('canvas'); c3.width = c2.width; c3.height = c2.height - fi[1]; c3.getContext('2d').drawImage(c2, 0, -fi[1]); c2.width = 0; a += fi[1]; c2 = c3; }
+    const bytes = new Uint8Array(await (await new Promise(r => c2.toBlob(r, 'image/png'))).arrayBuffer());
+    c2.width = 0;
+    const h = (b - a) / ppt;
+    out.push({...u, img: bytes, png: true, ch: h, ih: h, top: true, grp: false, akey: undefined});
+  }
+  cv.width = 0;
+  return out;
+}
 async function build() {
   if (running) { again = true; return; }
   running = true; again = false;
@@ -865,7 +991,8 @@ async function build() {
       }
     }
     if (!all.length) { merged = null; render(o); return; }
-    if (o.align && o.trim) await alignUnits(items.filter(it => !it.err && it.us));
+    if (o.align && o.trim && o.fit !== 'width') await alignUnits(items.filter(it => !it.err && it.us));
+    if (o.fit === 'width') await splitUnits(items.filter(it => !it.err && it.us), o);
     // 內容旋轉：用轉過之後的寬高來排版
     for (const it of items.filter(it => !it.err && it.us)) {
       it.ue = it.us.map((u, k) => rotU(u, (it.rot || {})[k] || 0));
@@ -885,7 +1012,7 @@ async function build() {
         const s = o.fit === 'same' ? same : o.fit === 'shrink' ? Math.min(fit, 1) : fit;
         const W = u.cw * s, H = u.ch * s;
         const bx = o.m.l + (bw - W) / 2;
-        const by = o.valign === 'top' || u.flow || u.top ? ph - o.m.t - H : o.m.b + (bh - H) / 2;
+        const by = o.valign === 'top' || o.fit === 'width' || u.flow || u.top ? ph - o.m.t - H : o.m.b + (bh - H) / 2;
         const page = doc.addPage([pw, ph]);
         await drawUnit(doc, page, it, u, bx, by, s);
       }
@@ -1001,6 +1128,7 @@ function add(files) {
   build();
 }
 window.fmtAdd = add;
+window.fmtItems = items;
 
 const fname = () => ($('#fname').value || '').trim() || '格式統一';
 const base = it => it.file.name.replace(/\.[^.]+$/, '');
@@ -1079,7 +1207,7 @@ function tableXml(tbl, o) {
     rows.push(`<w:tr>${out.join('')}</w:tr>`);
   }
   const b = k => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="808080"/>`;
-  return {ncol, xml: `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b).join('')}</w:tblBorders><w:tblLayout w:type="autofit"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${'<w:gridCol/>'.repeat(Math.max(1, ncol))}</w:tblGrid>${rows.join('')}</w:tbl>`};
+  return {ncol, xml: `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b).join('')}</w:tblBorders><w:tblLayout w:type="${o.eqcol ? 'fixed' : 'autofit'}"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${(o.eqcol ? `<w:gridCol w:w="${Math.floor(9600 / Math.max(1, ncol))}"/>` : '<w:gridCol/>').repeat(Math.max(1, ncol))}</w:tblGrid>${rows.join('')}</w:tbl>`};
 }
 async function mergeWord(o) {
   await need('zip');
@@ -1130,7 +1258,7 @@ async function mergeWord(o) {
         }
       }
       // 版面、對齊、字級、間距先在這份檔案裡改好
-      fixWord(x, o); if (o.just) justWord(x, S); sizeWord(x, it, o); spaceWord(x, o); dirWord(x, o);
+      fixWord(x, o); if (o.just) justWord(x, S); sizeWord(x, it, o); spaceWord(x, o); dirWord(x, o); if (o.eqcol) eqWord(x);
       for (const n of ['footnoteReference', 'endnoteReference', 'commentRangeStart', 'commentRangeEnd', 'commentReference', 'dataBinding', 'headerReference', 'footerReference'])
         for (const e of [...x.getElementsByTagNameNS(W_NS, n)]) (n === 'commentReference' || n.endsWith('noteReference')) && e.parentNode.localName === 'r' ? e.parentNode.remove() : e.remove();
       for (const n of ['pStyle', 'rStyle', 'tblStyle', 'numStyle']) for (const e of [...x.getElementsByTagNameNS(W_NS, n)]) {
@@ -1382,6 +1510,47 @@ function dirSheet(x) {
     al.setAttribute('textRotation', '255'); xf.setAttribute('applyAlignment', '1');
   }
 }
+// 表格每一欄一樣寬（可編輯 Word）：表格寬 = 版心寬，平分給每一欄，固定欄寬
+const TBLPR_ORDER = ['tblStyle','tblpPr','tblOverlap','bidiVisual','tblStyleRowBandSize','tblStyleColBandSize','tblW','jc','tblCellSpacing','tblInd','tblBorders','shd','tblLayout','tblCellMar','tblLook','tblCaption','tblDescription','tblPrChange'];
+const TCPR_ORDER = ['cnfStyle','tcW','gridSpan','hMerge','vMerge','tcBorders','shd','noWrap','tcMar','textDirection','tcFitText','vAlign','hideMark','headers','cellIns','cellDel','cellMerge','tcPrChange'];
+function eqWord(x) {
+  const sp = [...x.getElementsByTagNameNS(W_NS, 'sectPr')].pop();
+  const n = (e, a) => parseInt(e && e.getAttributeNS(W_NS, a)) || 0;
+  const pg = sp && kid(sp, 'pgSz'), mg = sp && kid(sp, 'pgMar');
+  const tw = Math.max(2000, (n(pg, 'w') || 11906) - (n(mg, 'left') || 1134) - (n(mg, 'right') || 1134));
+  for (const t of [...x.getElementsByTagNameNS(W_NS, 'tbl')]) {
+    if (t.parentNode.closest && t.parentNode.closest('tbl')) continue;
+    const grid = kid(t, 'tblGrid'); if (!grid) continue;
+    const cols = [...grid.children].filter(c => c.localName === 'gridCol'), k = cols.length || 1, cw = Math.floor(tw / k);
+    for (const c of cols) c.setAttributeNS(W_NS, 'w:w', cw);
+    let pr = kid(t, 'tblPr'); if (!pr) { pr = x.createElementNS(W_NS, 'w:tblPr'); t.insertBefore(pr, t.firstChild); }
+    const w = put(x, pr, 'tblW', TBLPR_ORDER); w.setAttributeNS(W_NS, 'w:w', tw); w.setAttributeNS(W_NS, 'w:type', 'dxa');
+    put(x, pr, 'tblLayout', TBLPR_ORDER).setAttributeNS(W_NS, 'w:type', 'fixed');
+    const ind = put(x, pr, 'tblInd', TBLPR_ORDER); ind.setAttributeNS(W_NS, 'w:w', 0); ind.setAttributeNS(W_NS, 'w:type', 'dxa');
+    kid(pr, 'jc')?.remove();
+    for (const tr of [...t.children].filter(e => e.localName === 'tr'))
+      for (const tc of [...tr.children].filter(e => e.localName === 'tc')) {
+        let tp = kid(tc, 'tcPr'); if (!tp) { tp = x.createElementNS(W_NS, 'w:tcPr'); tc.insertBefore(tp, tc.firstChild); }
+        const span = n(kid(tp, 'gridSpan'), 'val') || 1, e = put(x, tp, 'tcW', TCPR_ORDER);
+        e.setAttributeNS(W_NS, 'w:w', cw * span); e.setAttributeNS(W_NS, 'w:type', 'dxa');
+      }
+  }
+}
+// 表格每一欄一樣寬（可編輯 Excel）：用到的每一欄設成同樣寬
+function eqSheet(x) {
+  const ws = x.documentElement, dim = ws.getElementsByTagNameNS(S_NS, 'dimension')[0];
+  const ref = dim ? dim.getAttribute('ref') : '';
+  const m = ref.match(/:([A-Z]+)\d+$/); if (!m) return;
+  const last = [...m[1]].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0);
+  const old = ws.getElementsByTagNameNS(S_NS, 'cols')[0];
+  let w = 13;
+  if (old) { const ws2 = [...old.getElementsByTagNameNS(S_NS, 'col')].map(c => parseFloat(c.getAttribute('width')) || 0).filter(Boolean); if (ws2.length) w = Math.max(...ws2); old.remove(); }
+  const cols = x.createElementNS(S_NS, 'cols'), c = x.createElementNS(S_NS, 'col');
+  c.setAttribute('min', '1'); c.setAttribute('max', String(last)); c.setAttribute('width', String(Math.min(40, w))); c.setAttribute('customWidth', '1');
+  cols.append(c);
+  const sd = ws.getElementsByTagNameNS(S_NS, 'sheetData')[0];
+  if (sd) ws.insertBefore(cols, sd);
+}
 function fontWord(x, name) {
   for (const rp of [...x.getElementsByTagNameNS(W_NS, 'rPrDefault')].map(d => kid(d, 'rPr')).filter(Boolean))
     if (!kid(rp, 'rFonts')) rp.insertBefore(x.createElementNS(W_NS, 'w:rFonts'), rp.firstElementChild);
@@ -1448,10 +1617,10 @@ async function editable(it, a) {
     for (const f of Object.keys(zip.files).filter(f => re.test(f))) {
       const x = new DOMParser().parseFromString(await zip.file(f).async('string'), 'application/xml');
       if (x.getElementsByTagName('parsererror').length) throw new Error('檔案內容無法解析');
-      if (a === 'word') { if (f === 'word/document.xml') { fixWord(x, o); if (o.just) justWord(x, S); sizeWord(x, it, o); spaceWord(x, o); dirWord(x, o); } fontWord(x, name); }
+      if (a === 'word') { if (f === 'word/document.xml') { fixWord(x, o); if (o.just) justWord(x, S); sizeWord(x, it, o); spaceWord(x, o); dirWord(x, o); if (o.eqcol) eqWord(x); } fontWord(x, name); }
       else if (f === 'xl/styles.xml') { fontSheet(x, name); if (o.tdir === 'v') dirSheet(x); }
       else if (f === 'xl/workbook.xml') { if (o.ro) lockBook(x); }
-      else { fixSheet(x, o, it.one); if (o.ro) lockSheet(x); }
+      else { fixSheet(x, o, it.one); if (o.eqcol) eqSheet(x); if (o.ro) lockSheet(x); }
       zip.file(f, ser(x));
     }
     if (a === 'word' && o.ro) await lockWord(zip);
@@ -2472,7 +2641,7 @@ async function cvMedia(c, o, prog, stat) {
 function ctab(cv, push) {
   $('#tabFmt').setAttribute('aria-selected', String(!cv)); $('#tabCv').setAttribute('aria-selected', String(cv));
   $('#hFmt').hidden = cv; $('#pgFmt').hidden = cv; $('#hCv').hidden = !cv; $('#pgCv').hidden = !cv; $('#help').hidden = cv;
-  document.title = cv ? '檔案互轉｜文件格式統一' : '文件格式統一';
+  document.title = cv ? '檔案互轉｜格式化＆轉檔' : '格式化＆轉檔';
   if (push) try { history.replaceState(null, '', cv ? '#convert' : location.pathname + location.search); } catch (e) {}
 }
 $('#tabFmt').addEventListener('click', () => ctab(false, true));

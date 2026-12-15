@@ -1168,7 +1168,7 @@ async function pagesToDocx(bytes) {
 }
 
 
-// 合併成可編輯的 Word：Word 檔保留文字與格式，Excel 轉成 Word 表格，PDF 和圖片放成整頁圖片
+// 合併成可編輯的 Word：Word 檔保留文字與格式，Excel 轉成 Word 表格，PDF 的文字和表格重建成可以改的內容（掃描檔、圖片放成整頁圖片）
 const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const RT = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
 const NSD = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="${R_NS}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" mc:Ignorable="w14 wp14 w15"`;
@@ -1208,6 +1208,354 @@ function tableXml(tbl, o) {
   }
   const b = k => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="808080"/>`;
   return {ncol, xml: `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b).join('')}</w:tblBorders><w:tblLayout w:type="${o.eqcol ? 'fixed' : 'autofit'}"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${(o.eqcol ? `<w:gridCol w:w="${Math.floor(9600 / Math.max(1, ncol))}"/>` : '<w:gridCol/>').repeat(Math.max(1, ncol))}</w:tblGrid>${rows.join('')}</w:tbl>`};
+}
+// ===== PDF 轉成可以改字的 Word：讀出文字和表格框線，重建成 Word 的段落和表格 =====
+const CJKW = /[⺀-鿿豈-﫿＀-￯　-〿]/;
+// 一頁 PDF → {items: 文字（左上角座標、pt）, segs: 框線, W, H}
+async function pdfScan(pg) {
+  const vp = pg.getViewport({scale: 1}), W = vp.width, H = vp.height, U = pdfjsLib.Util, O = pdfjsLib.OPS;
+  const ol = await pg.getOperatorList();
+  let ctm = [1, 0, 0, 1, 0, 0], lw = 1, path = [], sc = '000000', fc = '000000';
+  const hex = g => [...g].slice(0, 3).map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const st = [], segs = [], imgs = [], fills = [];
+  const P = (x, y) => U.applyTransform(U.applyTransform([x, y], ctm), vp.transform);
+  const inPage = (a, b) => Math.max(a[0], b[0]) > -1 && Math.min(a[0], b[0]) < W + 1 && Math.max(a[1], b[1]) > -1 && Math.min(a[1], b[1]) < H + 1;
+  const addLine = (a, b, w, col = sc) => {
+    if (!inPage(a, b)) return;
+    const clamp = p => [Math.max(0, Math.min(W, p[0])), Math.max(0, Math.min(H, p[1]))];
+    a = clamp(a); b = clamp(b);
+    if (Math.abs(a[1] - b[1]) < 0.8 && Math.abs(a[0] - b[0]) > 2) segs.push({h: true, y: (a[1] + b[1]) / 2, a: Math.min(a[0], b[0]), b: Math.max(a[0], b[0]), w, col});
+    else if (Math.abs(a[0] - b[0]) < 0.8 && Math.abs(a[1] - b[1]) > 2) segs.push({h: false, x: (a[0] + b[0]) / 2, a: Math.min(a[1], b[1]), b: Math.max(a[1], b[1]), w, col});
+  };
+  const scale = () => Math.hypot(ctm[0], ctm[1]) || 1;
+  for (let i = 0; i < ol.fnArray.length; i++) {
+    const f = ol.fnArray[i], g = ol.argsArray[i];
+    if (f === O.save) st.push([ctm, lw, sc, fc]);
+    else if (f === O.restore) { const s = st.pop(); if (s) [ctm, lw, sc, fc] = s; }
+    else if (f === O.setStrokeRGBColor) sc = hex(g);
+    else if (f === O.setFillRGBColor) fc = hex(g);
+    else if (f === O.setStrokeGray) sc = hex([g[0] * 255, g[0] * 255, g[0] * 255]);
+    else if (f === O.setFillGray) fc = hex([g[0] * 255, g[0] * 255, g[0] * 255]);
+    else if (f === O.transform) ctm = U.transform(ctm, g);
+    else if (f === O.paintFormXObjectBegin) { st.push([ctm, lw]); if (g[0]) ctm = U.transform(ctm, g[0]); }
+    else if (f === O.paintFormXObjectEnd) { const s = st.pop(); if (s) [ctm, lw] = s; }
+    else if (f === O.setLineWidth) lw = g[0];
+    else if (f === O.paintImageXObject || f === O.paintInlineImageXObject || f === O.paintJpegXObject || f === O.paintImageMaskXObject || f === O.paintImageXObjectRepeat) {
+      const c = [P(0, 0), P(1, 0), P(1, 1), P(0, 1)], xs = c.map(q => q[0]), ys = c.map(q => q[1]);
+      const r = {x0: Math.max(0, Math.min(...xs)), y0: Math.max(0, Math.min(...ys)), x1: Math.min(W, Math.max(...xs)), y1: Math.min(H, Math.max(...ys))};
+      if (r.x1 - r.x0 > 6 && r.y1 - r.y0 > 6) imgs.push(r);
+    }
+    else if (f === O.constructPath) {
+      const [ops, args] = g;
+      let k = 0, sub = null;
+      const begin = pt => { sub = {pts: [pt], closed: false}; path.push(sub); };
+      for (const op of ops) {
+        if (op === O.moveTo) { begin([args[k], args[k + 1]]); k += 2; }
+        else if (op === O.lineTo) { const n = [args[k], args[k + 1]]; k += 2; if (!sub) begin(n); else sub.pts.push(n); }
+        else if (op === O.curveTo) { k += 6; sub = null; }
+        else if (op === O.curveTo2 || op === O.curveTo3) { k += 4; sub = null; }
+        else if (op === O.rectangle) { const [x, y, w, h] = args.slice(k, k + 4); k += 4; path.push({pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], closed: true}); sub = null; }
+        else if (op === O.closePath) { if (sub) sub.closed = true; }
+      }
+    } else if (f >= O.stroke && f <= O.endPath) {
+      const stroke = [O.stroke, O.closeStroke, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke].includes(f);
+      const fill = f !== O.endPath && f !== O.stroke && f !== O.closeStroke;
+      const w = lw * scale();
+      for (const s of path) {
+        const pts = s.pts.map(q => P(q[0], q[1]));
+        if (fill && pts.length >= 3) {
+          const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+          const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), bw = x1 - x0, bh = y1 - y0;
+          // 很細的填色方塊就是一條線
+          if (bw < 2.5 && bh > 2) { addLine([(x0 + x1) / 2, y0], [(x0 + x1) / 2, y1], bw, fc); continue; }
+          if (bh < 2.5 && bw > 2) { addLine([x0, (y0 + y1) / 2], [x1, (y0 + y1) / 2], bh, fc); continue; }
+          // 有顏色的方塊（表格底色）
+          if (fc !== 'FFFFFF' && bw > 4 && bh > 4 && bw * bh < W * H * 0.5) fills.push({x0: Math.max(0, x0), y0: Math.max(0, y0), x1: Math.min(W, x1), y1: Math.min(H, y1), col: fc});
+        }
+        if (stroke) {
+          for (let q = 0; q + 1 < pts.length; q++) addLine(pts[q], pts[q + 1], w);
+          if ((s.closed || f === O.closeStroke) && pts.length > 2) addLine(pts[pts.length - 1], pts[0], w);
+        }
+      }
+      path = [];
+    } else if (f === O.clip || f === O.eoClip) { /* 只是裁切範圍，等 endPath 丟掉 */ }
+  }
+  const tc = await pg.getTextContent();
+  const items = [];
+  for (const it of tc.items) {
+    if (!it.str || !it.str.trim()) continue;
+    const t = U.transform(vp.transform, it.transform), fs = Math.hypot(t[2], t[3]) || Math.hypot(t[0], t[1]);
+    if (!fs) continue;
+    const st2 = tc.styles[it.fontName] || {}, asc = st2.ascent || 0.88, desc = st2.descent || -0.12;
+    const x = t[4], base = t[5], w = it.width * (Math.hypot(t[0], t[1]) / (Math.hypot(it.transform[0], it.transform[1]) || 1)) || fs * it.str.length;
+    const top = base - fs * asc, bot = base - fs * desc;
+    const cx = x + w / 2, cy = (top + bot) / 2;
+    if (cx < 0 || cx > W || cy < 0 || cy > H) continue;
+    let fname = '';
+    try { fname = pg.commonObjs.get(it.fontName)?.name || ''; } catch (e) {}
+    items.push({s: it.str, x, w, top, bot, base, fs, cx, cy, bold: /bold|black|heavy|semibold|demi|W[6-9]\b/i.test(fname)});
+  }
+  return {items, segs, imgs, fills, W, H};
+}
+// 數值分群（差距小於 tol 的算同一個）
+function clus(vals, tol) {
+  const s = [...vals].sort((a, b) => a - b), out = [];
+  for (const v of s) { const L = out[out.length - 1]; if (L && v - L.v < tol) { L.n++; L.sum += v; L.v = v; } else out.push({v, n: 1, sum: v}); }
+  return out.map(c => c.sum / c.n);
+}
+// 框線 → 表格（相連的橫線和直線算同一個表格）
+function findTables(segs) {
+  const n = segs.length, par = [...Array(n).keys()], find = i => par[i] === i ? i : (par[i] = find(par[i]));
+  const T = 2.5;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const a = segs[i], b = segs[j];
+    let hit = false;
+    if (a.h !== b.h) { const h = a.h ? a : b, v = a.h ? b : a; hit = v.x > h.a - T && v.x < h.b + T && h.y > v.a - T && h.y < v.b + T; }
+    else if (a.h) hit = Math.abs(a.y - b.y) < 1 && a.a < b.b + T && b.a < a.b + T;
+    else hit = Math.abs(a.x - b.x) < 1 && a.a < b.b + T && b.a < a.b + T;
+    if (hit) par[find(i)] = find(j);
+  }
+  const groups = {};
+  segs.forEach((s, i) => (groups[find(i)] = groups[find(i)] || []).push(s));
+  const tables = [];
+  for (const g of Object.values(groups)) {
+    const hs = g.filter(s => s.h), vs = g.filter(s => !s.h);
+    if (hs.length < 2 || vs.length < 2) continue;
+    const x0 = Math.min(...hs.map(s => s.a), ...vs.map(s => s.x)), x1 = Math.max(...hs.map(s => s.b), ...vs.map(s => s.x));
+    const y0 = Math.min(...vs.map(s => s.a), ...hs.map(s => s.y)), y1 = Math.max(...vs.map(s => s.b), ...hs.map(s => s.y));
+    if (x1 - x0 < 20 || y1 - y0 < 8) continue;
+    // 線條的端點也當成格線，才能表示只畫一半的線（例如日期那一小格）
+    const inX = v => v > x0 + 2.5 && v < x1 - 2.5, inY = v => v > y0 + 2.5 && v < y1 - 2.5;
+    const xs = clus([x0, x1, ...vs.map(s => s.x), ...hs.flatMap(s => [s.a, s.b]).filter(inX)], 2.5);
+    const ys = clus([y0, y1, ...hs.map(s => s.y), ...vs.flatMap(s => [s.a, s.b]).filter(inY)], 2.5);
+    if (xs.length < 2 || ys.length < 2) continue;
+    const vAt = (x, ya, yb) => vs.some(s => Math.abs(s.x - x) < 2.5 && s.a <= (ya + yb) / 2 + 0.5 && s.b >= (ya + yb) / 2 - 0.5);
+    const hAt = (y, xa, xb) => hs.some(s => Math.abs(s.y - y) < 2.5 && s.a <= (xa + xb) / 2 + 0.5 && s.b >= (xa + xb) / 2 - 0.5);
+    // 雙線：同一條格線附近有兩條平行線
+    const spread = a => a.length > 1 && Math.max(...a) - Math.min(...a) > 0.7;
+    const vDbl = (x, ya, yb) => spread(vs.filter(s => Math.abs(s.x - x) < 2.5 && s.a <= (ya + yb) / 2 + 0.5 && s.b >= (ya + yb) / 2 - 0.5).map(s => s.x));
+    const hDbl = (y, xa, xb) => spread(hs.filter(s => Math.abs(s.y - y) < 2.5 && s.a <= (xa + xb) / 2 + 0.5 && s.b >= (xa + xb) / 2 - 0.5).map(s => s.y));
+    const R = ys.length - 1, C = xs.length - 1, id = (r, c) => r * C + c;
+    // 先合併同一列裡中間沒有直線的格子，再把上下形狀一樣、中間沒有橫線的合併
+    const hAny = (y, xa, xb) => hs.some(s => Math.abs(s.y - y) < 2.5 && s.a < xb - 1 && s.b > xa + 1);
+    const owner = [];
+    for (let r = 0; r < R; r++) {
+      let c = 0;
+      while (c < C) {
+        let e = c;
+        while (e < C - 1 && !vAt(xs[e + 1], ys[r], ys[r + 1])) e++;
+        const up = r > 0 ? owner[id(r - 1, c)] : null;
+        const m = up && up.c0 === c && up.c1 === e && up.r1 === r - 1 && !hAny(ys[r], xs[c], xs[e + 1]) ? up : {r0: r, r1: r, c0: c, c1: e};
+        m.r1 = r;
+        for (let k = c; k <= e; k++) owner[id(r, k)] = m;
+        c = e + 1;
+      }
+    }
+    const lwMed = (arr => arr.sort((a, b) => a - b)[arr.length >> 1] || 0.5)(g.map(s => s.w || 0.5));
+    const colN = {}; for (const s of g) colN[s.col] = (colN[s.col] || 0) + (s.b - s.a); const col = Object.keys(colN).sort((a, b) => colN[b] - colN[a])[0] || '000000';
+    tables.push({xs, ys, R, C, owner, id, vAt, hAt, vDbl, hDbl, col, x0: xs[0], x1: xs[xs.length - 1], y0: ys[0], y1: ys[ys.length - 1], lw: lwMed, items: []});
+  }
+  // 表格裡面又包著表格（外框）時，只留比較細的那個
+  return tables.filter(t => !tables.some(o => o !== t && o.x0 <= t.x0 + 1 && o.x1 >= t.x1 - 1 && o.y0 <= t.y0 + 1 && o.y1 >= t.y1 - 1 && (o.R * o.C) > (t.R * t.C)));
+}
+// 文字排成行，再把行接成段落（寬度 width 內，換行接近滿寬的就是同一段）
+function textLines(items) {
+  const s = [...items].sort((a, b) => a.cy - b.cy || a.x - b.x), lines = [];
+  for (const it of s) {
+    const L = lines.find(l => Math.abs(l.cy - it.cy) < Math.max(l.fs, it.fs) * 0.45);
+    if (L) { L.its.push(it); L.cy = (L.cy * (L.its.length - 1) + it.cy) / L.its.length; L.fs = Math.max(L.fs, it.fs); }
+    else lines.push({its: [it], cy: it.cy, fs: it.fs});
+  }
+  for (const l of lines) {
+    l.its.sort((a, b) => a.x - b.x);
+    // 同一行裡隔很遠的字（例如置中的標題和靠右的日期）分成幾段，用定位點放回原本的位置
+    l.segs = [];
+    let t = '', r = -1e9, seg = null;
+    for (const it of l.its) {
+      const gap = it.x - r;
+      if (!seg || gap > Math.max(it.fs * 3, 24)) { seg = {t: '', x0: it.x, x1: it.x + it.w}; l.segs.push(seg); }
+      else if (gap > it.fs * 0.3 && !(CJKW.test(seg.t.slice(-1)) && CJKW.test(it.s[0])) && !/\s$/.test(seg.t)) seg.t += ' ';
+      seg.t += it.s; seg.x1 = Math.max(seg.x1, it.x + it.w); r = Math.max(r, it.x + it.w);
+    }
+    for (const g of l.segs) g.t = g.t.replace(/\s+/g, ' ').trim();
+    l.segs = l.segs.filter(g => g.t);
+    t = l.segs.map(g => g.t).join('\t');
+    l.t = t; l.x0 = l.its[0].x; l.x1 = r;
+    l.top = Math.min(...l.its.map(i => i.top)); l.bot = Math.max(...l.its.map(i => i.bot));
+    l.base = Math.max(...l.its.filter(i => i.fs >= l.fs * 0.9).map(i => i.base));
+    { const len = i => i.s.replace(/[\s•●○■◆▪·]/g, '').length, tot = l.its.reduce((a, i) => a + len(i), 0); l.bold = tot > 0 && l.its.reduce((a, i) => a + (i.bold ? len(i) : 0), 0) > tot * 0.6; }
+    // 字距拉開的字（例如「開　訓　第　二　週」）：算出每個字之間多出來的距離
+    // 只在每一塊都是一兩個字、而且間距都差不多時才算（避免把項目符號後面的縮排當成字距）
+    const its = l.its.filter(i => i.s.trim()), gaps = its.slice(1).map((i, k) => i.x - (its[k].x + its[k].w));
+    const even = l.segs.length === 1 && its.length > 2 && its.every(i => i.s.trim().length <= 2) && Math.min(...gaps) > l.fs * 0.25 && Math.max(...gaps) < Math.min(...gaps) * 1.6;
+    l.cs = even ? gaps.reduce((a, g) => a + g, 0) / gaps.length : 0;
+    if (l.cs) l.t = l.t.replace(/\s+/g, '');
+  }
+  return lines.filter(l => l.t).sort((a, b) => a.cy - b.cy);
+}
+const xmlRun = (t, hp, bold, cs) => { const pr = `<w:rPr>${bold ? '<w:b/>' : ''}${cs ? `<w:spacing w:val="${Math.round(cs * 20)}"/>` : ''}<w:sz w:val="${hp}"/><w:szCs w:val="${hp}"/></w:rPr>`; return t.split('\t').map((x, i) => (i ? `<w:r>${pr}<w:tab/></w:r>` : '') + `<w:r>${pr}<w:t xml:space="preserve">${esc(x)}</w:t></w:r>`).join(''); };
+const hpOf = fs => Math.max(10, Math.min(144, Math.round(fs * 2)));
+// 一格（或一段落區）裡的行 → Word 段落；inner 是可用寬度，用來判斷是不是自動換行
+function parasXml(lines, inner, jc, extra = '') {
+  if (!lines.length) return '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr></w:pPr></w:p>';
+  const out = [];
+  let cur = null;
+  for (const l of lines) {
+    const join = cur && cur.last.x1 - cur.last.x0 > inner * 0.82 && Math.abs(cur.last.fs - l.fs) < 0.6;
+    if (join) { const a = cur.t.slice(-1), b = l.t[0]; cur.t += (CJKW.test(a) || CJKW.test(b) ? '' : ' ') + l.t; cur.last = l; }
+    else { cur = {t: l.t, fs: l.fs, bold: l.bold, last: l, lines: [l]}; out.push(cur); }
+  }
+  return out.map(p => `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="${Math.round(p.fs * 1.12 * 20)}" w:lineRule="exact"/>${jc ? `<w:jc w:val="${jc}"/>` : ''}${extra}</w:pPr>${xmlRun(p.t, hpOf(p.fs), p.bold)}</w:p>`).join('');
+}
+// 一格裡的文字 → Word 段落：每段自己判斷靠左／置中／靠右，並用段前距離放回原本的高度
+const EMPTY_P = '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr></w:pPr></w:p>';
+function cellXml(lines, x0, x1, y0, y1, flow) {
+  if (!lines.length) return {xml: flow ? '' : EMPTY_P, va: 'center', end: y0};
+  const inner = x1 - x0 - 3, paras = [];
+  // 換行接近滿寬、字一樣大、行距正常的，接成同一段
+  for (const l of lines) {
+    const cur = paras[paras.length - 1], last = cur && cur.ls[cur.ls.length - 1];
+    // 下一行是新的項目（•、1.、一、…）就另起一段
+    const item = /^[•●○■□◆◇▪▫·‧※➢►▶✓✔☐☑\-–—*]|^[(（]?\d{1,2}[.)）、]|^[一二三四五六七八九十]+[、．.]/.test(l.t);
+    if (cur && !item && !last.cs && !l.cs && last.segs.length === 1 && l.segs.length === 1 && last.x1 - last.x0 > inner * 0.82 && Math.abs(last.fs - l.fs) < 0.6 && l.top - last.bot < l.fs * 0.9) {
+      const a = cur.t.slice(-1), b = l.t[0]; cur.t += (CJKW.test(a) || CJKW.test(b) ? '' : ' ') + l.t; cur.ls.push(l);
+    } else paras.push({t: l.t, fs: l.fs, bold: l.bold, cs: l.cs, ls: [l]});
+  }
+  for (const p of paras) {
+    // Word 的固定行高：字的中心大約在行的正中間；用基線往上 0.38 個字高當作字的中心
+    const L = p.ls, n = L.length;
+    p.pitch = n > 1 ? Math.max(p.fs * 1.05, (L[n - 1].base - L[0].base) / (n - 1)) : p.fs * 1.25;
+    p.boxTop = L[0].base - p.fs * 0.38 - p.pitch / 2;
+  }
+  const tight = paras.every((p, i) => !i || p.ls[0].top - paras[i - 1].ls[paras[i - 1].ls.length - 1].bot < Math.max(p.fs, paras[i - 1].fs) * 0.9);
+  const gt = lines[0].top - y0, gb = y1 - lines[lines.length - 1].bot;
+  const va = flow || !tight ? 'top' : Math.abs(gt - gb) < Math.max(3, (y1 - y0) * 0.15) ? 'center' : gb < gt * 0.5 ? 'bottom' : 'top';
+  const w = x1 - x0;
+  let cursor = va === 'top' ? y0 + (flow ? 0 : 0.5) : paras[0].boxTop, xml = '';
+  for (const p of paras) {
+    const before = Math.max(0, p.boxTop - cursor);
+    const lx = Math.min(...p.ls.map(l => l.x0)), rx = Math.max(...p.ls.map(l => l.x1)), gl = lx - x0, gr = x1 - rx;
+    // 幾乎滿寬的行一律靠左（Word 的字寬跟原本略有不同，置中會整行偏移）
+    if (p.ls.length === 1 && p.ls[0].segs.length > 1) {
+      const sg = p.ls[0].segs, off = flow ? 0 : 1.5, tabs = sg.slice(1).map(g => `<w:tab w:val="left" w:pos="${Math.round((g.x0 - x0 - off) * 20)}"/>`).join('');
+      xml += `<w:p><w:pPr><w:tabs>${tabs}</w:tabs><w:spacing w:before="${Math.round(before * 20)}" w:after="0" w:line="${Math.round(p.pitch * 20)}" w:lineRule="exact"/><w:ind w:left="${Math.round(Math.max(0, sg[0].x0 - x0 - off) * 20)}" w:right="${-Math.round(p.fs * 20)}"/><w:jc w:val="left"/></w:pPr>${xmlRun(p.t, hpOf(p.fs), p.bold)}</w:p>`;
+      cursor = Math.max(cursor, p.boxTop) + p.pitch;
+      continue;
+    }
+    let jc = rx - lx > inner * 0.85 ? 'left' : Math.abs(gl - gr) < Math.max(3, w * 0.1) ? 'center' : gl > gr * 2 ? 'right' : 'left';
+    // 幾乎滿寬的單行：右邊多留一個字的空間，Word 字寬稍大時才不會折成兩行
+    const rgt = jc === 'left' && rx - lx > inner * 0.85 ? ` w:right="${-Math.round(p.fs * 20)}"` : '';
+    let ind = jc === 'left' && (gl > 4 || rgt) ? `<w:ind w:left="${Math.round(Math.max(0, gl - (flow ? 0 : 1.5)) * 20)}"${rgt}/>` : '';
+    const allMid = p.ls.every(l => Math.abs((l.x0 + l.x1) / 2 - (x0 + x1) / 2) < Math.max(3, w * 0.05) && l.x1 - l.x0 < inner * 0.9);
+    if (p.ls.length > 1 && !allMid) {
+      // 好幾行接成的一段：左右對齊，第一行縮排照原本
+      const rest = Math.min(...p.ls.slice(1).map(l => l.x0)), first = p.ls[0].x0 - rest, left = Math.max(0, rest - x0 - (flow ? 0 : 1.5));
+      jc = 'both';
+      ind = left > 2 || Math.abs(first) > 2 ? `<w:ind w:left="${Math.round(left * 20)}"${first > 2 ? ` w:firstLine="${Math.round(first * 20)}"` : first < -2 ? ` w:hanging="${Math.round(-first * 20)}"` : ''}/>` : '';
+    }
+    xml += `<w:p><w:pPr><w:spacing w:before="${Math.round(before * 20)}" w:after="0" w:line="${Math.round(p.pitch * 20)}" w:lineRule="exact"/>${ind}<w:jc w:val="${jc}"/></w:pPr>${xmlRun(p.t, hpOf(p.fs), p.bold, p.ls.length === 1 ? p.cs : 0)}</w:p>`;
+    cursor = Math.max(cursor, p.boxTop) + p.pitch * p.ls.length;
+  }
+  const need = va === 'top' ? cursor - y0 : paras.reduce((t, p, i) => t + (i ? Math.max(0, p.boxTop - (paras[i - 1].boxTop + paras[i - 1].pitch * paras[i - 1].ls.length)) : 0) + p.pitch * p.ls.length, 0);
+  return {xml, va, end: cursor, need};
+}
+function tblXml(T, items, marginL) {
+  const {xs, ys, R, C, owner, id} = T, tw = v => Math.max(1, Math.round(v * 20));
+  const bsz = Math.max(2, Math.min(24, Math.round(T.lw * 8)));
+  const B = (on, dbl) => !on ? 'w:val="nil"' : dbl ? `w:val="double" w:sz="2" w:space="0" w:color="${T.col}"` : `w:val="single" w:sz="${bsz}" w:space="0" w:color="${T.col}"`;
+  // 文字分進格子
+  const bucket = {};
+  for (const it of items) {
+    let c = xs.findIndex((x, k) => k < C && it.cx >= x && it.cx < xs[k + 1]), r = ys.findIndex((y, k) => k < R && it.cy >= y && it.cy < ys[k + 1]);
+    if (c < 0 || r < 0) continue;
+    const m = owner[id(r, c)];
+    (bucket[id(m.r0, m.c0)] = bucket[id(m.r0, m.c0)] || []).push(it);
+  }
+  let rows = [];
+  // 每一列：內容放得下就用固定高度（跟原本一模一樣）；放不下的列才讓它長高
+  const grow = new Array(R).fill(false);
+  for (let r = 0; r < R; r++) {
+    let tcs = '';
+    for (let c = 0; c < C;) {
+      const m = owner[id(r, c)], span = m.c1 - m.c0 + 1;
+      const x0 = xs[m.c0], x1 = xs[m.c1 + 1], y0 = ys[m.r0], y1 = ys[m.r1 + 1];
+      const vm = m.r1 > m.r0 ? (r === m.r0 ? '<w:vMerge w:val="restart"/>' : '<w:vMerge/>') : '';
+      const bd = `<w:tcBorders><w:top ${B(T.hAt(y0, x0, x1), T.hDbl(y0, x0, x1))}/><w:left ${B(T.vAt(x0, y0, y1), T.vDbl(x0, y0, y1))}/><w:bottom ${B(T.hAt(y1, x0, x1), T.hDbl(y1, x0, x1))}/><w:right ${B(T.vAt(x1, y0, y1), T.vDbl(x1, y0, y1))}/></w:tcBorders>`;
+      let body = EMPTY_P, va = 'center';
+      if (r === m.r0) {
+        const cx = cellXml(textLines(bucket[id(m.r0, m.c0)] || []), x0, x1, y0, y1);
+        body = cx.xml; va = cx.va;
+        if (cx.need > y1 - y0 - bsz / 4 + 0.3) grow[m.r1] = true;
+      }
+      const fl = (T.fills || []).find(f => f.x0 <= (x0 + x1) / 2 && f.x1 >= (x0 + x1) / 2 && f.y0 <= (y0 + y1) / 2 && f.y1 >= (y0 + y1) / 2);
+      const shd = fl ? `<w:shd w:val="clear" w:color="auto" w:fill="${fl.col}"/>` : '';
+      tcs += `<w:tc><w:tcPr><w:tcW w:w="${tw(x1 - x0)}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}${vm}${bd}${shd}<w:vAlign w:val="${va}"/></w:tcPr>${body}</w:tc>`;
+      c += span;
+    }
+    rows.push(tcs);
+  }
+  rows = rows.map((tcs, r) => `<w:tr><w:trPr><w:trHeight w:val="${tw(Math.max(1, ys[r + 1] - ys[r] - (grow[r] ? bsz / 8 : 0)))}" w:hRule="${grow[r] ? 'atLeast' : 'exact'}"/><w:cantSplit/></w:trPr>${tcs}</w:tr>`).join('');
+  const grid = xs.slice(0, -1).map((x, k) => `<w:gridCol w:w="${tw(xs[k + 1] - x)}"/>`).join('');
+  return `<w:tbl><w:tblPr><w:tblW w:w="${tw(T.x1 - T.x0)}" w:type="dxa"/><w:tblInd w:w="${tw(T.x0 - marginL)}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="30" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="30" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${rows}</w:tbl>`;
+}
+// 一頁 PDF → Word 內容：表格重建成 Word 表格、其他文字變成段落，位置用段前距離對回原本的高度；
+// 圖片（標誌、照片）裁下來放在原本的位置。m 是邊界（pt）；addImg(blob) 回傳 {rid, pid}。
+// 沒有文字、或整頁是一張圖（掃描檔）時回傳 null，讓呼叫的地方改放整頁圖片。
+async function pdfPageWord(pg, m, addImg) {
+  const S = await pdfScan(pg);
+  if (!S.items.length) return null;
+  if (S.imgs.some(r => (r.x1 - r.x0) * (r.y1 - r.y0) > S.W * S.H * 0.6)) return null;
+  const tables = findTables(S.segs), loose = [];
+  for (const T of tables) T.fills = S.fills.filter(f => f.x0 >= T.x0 - 2 && f.x1 <= T.x1 + 2 && f.y0 >= T.y0 - 2 && f.y1 <= T.y1 + 2);
+  for (const it of S.items) {
+    const T = tables.find(t => it.cx >= t.x0 - 1 && it.cx <= t.x1 + 1 && it.cy >= t.y0 - 1 && it.cy <= t.y1 + 1);
+    if (T) T.items.push(it); else loose.push(it);
+  }
+  const all = [...S.items.map(i => [i.x, i.top, i.x + i.w, i.bot]), ...tables.map(t => [t.x0, t.y0, t.x1, t.y1]), ...S.imgs.map(r => [r.x0, r.y0, r.x1, r.y1])];
+  const bottom = Math.max(...all.map(a => a[3]));
+  if (!m) {
+    const l = Math.min(...all.map(a => a[0])), t = Math.min(...all.map(a => a[1])), r = Math.max(...all.map(a => a[2]));
+    m = {l: Math.max(0, l - 2), t: Math.max(6, t - 2), r: Math.max(0, S.W - r - 2), b: Math.max(6, S.H - bottom - 2)};
+  }
+  const x0 = m.l, x1 = S.W - m.r;
+  const lines = textLines(loose);
+  let y = m.t, xml = '', lastTbl = false;
+  const spacer = h => `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="${Math.max(20, Math.round(h * 20))}" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr></w:pPr></w:p>`;
+  for (const T of [...tables].sort((a, b) => a.y0 - b.y0)) {
+    const before = lines.filter(l => l.cy < T.y0 && l.cy >= y - 1);
+    if (before.length) { const c = cellXml(before, x0, x1, y, T.y0, true); xml += c.xml; y = c.end; lastTbl = false; }
+    if (T.y0 - y > 0.5 || lastTbl) xml += spacer(Math.max(1, T.y0 - y));
+    xml += tblXml(T, T.items, x0);
+    y = T.y1; lastTbl = true;
+  }
+  const rest = lines.filter(l => l.cy >= y - 1);
+  if (rest.length) { const c = cellXml(rest, x0, x1, y, S.H - m.b, true); xml += c.xml; lastTbl = false; }
+  // 圖片：從整頁畫面裁下來，浮在原本的位置（文字後面）
+  if (S.imgs.length && addImg) {
+    const k = Math.min(3, 2400 / Math.max(S.W, S.H)), vp = pg.getViewport({scale: k});
+    const cv = document.createElement('canvas'); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    await pg.render({canvasContext: ctx, viewport: vp}).promise;
+    let anchors = '';
+    for (const r of S.imgs) {
+      const c2 = document.createElement('canvas'); c2.width = Math.max(1, Math.round((r.x1 - r.x0) * k)); c2.height = Math.max(1, Math.round((r.y1 - r.y0) * k));
+      c2.getContext('2d').drawImage(cv, r.x0 * k, r.y0 * k, c2.width, c2.height, 0, 0, c2.width, c2.height);
+      const blob = await new Promise(ok => c2.toBlob(ok, 'image/png'));
+      const {rid, pid} = await addImg(blob, 'png');
+      const E = v => Math.round(v * 12700), cx = E(r.x1 - r.x0), cy = E(r.y1 - r.y0);
+      anchors += `<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${pid}" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>${E(r.x0)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>${E(r.y0)}</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${pid}" name="圖片${pid}"/><wp:cNvGraphicFramePr/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${pid}" name="圖片${pid}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
+      c2.width = c2.height = 0;
+    }
+    cv.width = cv.height = 0;
+    // 放進第一個段落（表格開頭時先加一個很小的段落）
+    if (/^<w:p>/.test(xml)) xml = xml.replace(/<\/w:pPr>/, '</w:pPr>' + anchors);
+    else xml = `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>${anchors}</w:p>` + xml;
+  }
+  // Word 規定表格後面要有段落；分節的段落會接在後面，這裡不另外加
+  // 下邊界留小一點：Word 排出來稍微高一點時，才不會多跑出一頁（每頁本來就是分開的）
+  const land = S.W > S.H, mb = Math.max(0, Math.min(m.b, 14, S.H - bottom - 2));
+  const sect = `<w:sectPr><w:pgSz w:w="${Math.round(S.W * 20)}" w:h="${Math.round(S.H * 20)}"${land ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${Math.round(m.t * 20)}" w:right="${Math.round(m.r * 20)}" w:bottom="${Math.round(mb * 20)}" w:left="${Math.round(m.l * 20)}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>`;
+  return {xml, sect, endsTbl: lastTbl, tables: tables.length};
 }
 async function mergeWord(o) {
   await need('zip');
@@ -1305,11 +1653,18 @@ async function mergeWord(o) {
         blocks.push({xml: title + xml, sect: sectXml(o, land), tbl: true});
       }
     } else {
-      // PDF、圖片：照排好的版面，一頁一張圖
+      // PDF、圖片：照排好的版面
       const doc = await pdfjsLib.getDocument({data: it.out.slice(), isEvalSupported: false}).promise;
       for (let p = 1; p <= doc.numPages; p++) {
         $('#stat').textContent = `製作可編輯 Word：${it.file.name}（第 ${p} 頁）`;
-        const pg = await doc.getPage(p), v1 = pg.getViewport({scale: 1}), vp = pg.getViewport({scale: 200 / 72});
+        const pg = await doc.getPage(p), v1 = pg.getViewport({scale: 1});
+        // PDF 有文字：重建成可以改的段落和表格；掃描檔、圖片才放整頁圖
+        let rb = null;
+        if (it.kind === 'pdf') try {
+          rb = await pdfPageWord(pg, o.m, async blob => { const n = `media/x${k}_${p}_${C.rid + 1}.png`; out.file('word/' + n, blob); exts.add('png'); return {rid: addRel('image', n), pid: ++C.pid}; });
+        } catch (e) { console.warn('PDF 重建失敗，改放圖片', e); rb = null; }
+        if (rb) { blocks.push({xml: rb.xml.replace(/<w:p>/g, '<w:p w:rsidP="00FDF0FD">'), sect: rb.sect, tbl: rb.endsTbl}); continue; }
+        const vp = pg.getViewport({scale: 200 / 72});
         const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
         const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
         await pg.render({canvasContext: ctx, viewport: vp}).promise;
@@ -1332,7 +1687,7 @@ async function mergeWord(o) {
     if (b.img) { body += b.img.replace('<!--S-->', last ? '' : b.sect); if (last) final = b.sect; return; }
     body += b.xml;
     if (!last) body += `<w:p><w:pPr>${sp}<w:rPr><w:sz w:val="2"/></w:rPr>${b.sect}</w:pPr></w:p>`;
-    else { if (b.tbl) body += '<w:p/>'; final = b.sect; }
+    else { if (b.tbl) body += `<w:p><w:pPr>${sp}<w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p>`; final = b.sect; }
   });
   const name = (FONTS[o.font] || FONTS.ming).office;
   const dx = new DOMParser().parseFromString(XHEAD + `<w:document ${NSD}><w:body>${body}${final}</w:body></w:document>`, 'application/xml');
@@ -1475,6 +1830,7 @@ function spaceWord(x, o) {
   const lm = parseFloat(o.lsp) || 0, pg = o.psp === '' ? null : parseFloat(o.psp) || 0, cg = o.csp === '' ? null : parseFloat(o.csp) || 0;
   if (!lm && pg == null && cg == null) return;
   for (const p of textParas(x)) {
+    if (p.getAttributeNS(W_NS, 'rsidP') === '00FDF0FD') continue; // 從 PDF 重建的段落：位置要跟原本一樣
     const pr = pPrOf(x, p);
     if (lm || pg != null) {
       const sp = put(x, pr, 'spacing', PPR_ORDER);
@@ -1772,7 +2128,7 @@ const STEPS = [
   ['#book', '印成小冊子', '要印成對摺的小冊子時勾這個。頁數不是 4 的倍數時，會問你空白頁要加在哪裡；還可以下載「小冊子 PDF」，頁面已照印刷順序排好，雙面印出來對摺就完成。'],
   ['#trim', '裁掉原本的空白', '每份檔案原本的留白都不一樣。勾著這個，會先裁掉原本的空白，再照你的邊界重新排，邊界才會真的一樣。'],
   ['#out', '檔案清單與預覽', '加入的檔案會列在這裡，每一頁排好的樣子顯示在下方，虛線就是邊界。Word、Excel 檔旁邊可以勾「照原檔分頁，不跨頁」：原檔每一頁（Excel 是每個工作表）的內容會完整放在同一頁；內容看起來小會自動放大，太多會縮小，不會切到字。每一頁下方也可以單獨選直式或橫式。'],
-  ['#bar', '預覽與下載', '按「預覽成品」可以全螢幕看合併後實際的樣子，一頁一頁往下捲。確認沒問題，再下載合併後的 PDF 或 Word。「合併 Word（可編輯）」可以直接改字：Word 保留原本文字，Excel 變成表格，PDF 和照片以圖片放入；「不可改」的版本每頁是一張圖，版面跟 PDF 完全一樣。檔案清單裡，每個檔案也能單獨下載；Word、Excel 檔還能下載改好版面、可以繼續編輯的版本。要分享給別人只供參考，請在版面設定勾「設為唯讀」，或直接傳 PDF。'],
+  ['#bar', '預覽與下載', '按「預覽成品」可以全螢幕看合併後實際的樣子，一頁一頁往下捲。確認沒問題，再下載合併後的 PDF 或 Word。「合併 Word（可編輯）」可以直接改字：Word 保留原本文字，Excel 變成表格，PDF 的文字和表格會重建成可以改的文字和表格（位置跟原本一樣；掃描的 PDF 和照片才以圖片放入）；「不可改」的版本每頁是一張圖，版面跟 PDF 完全一樣。檔案清單裡，每個檔案也能單獨下載；Word、Excel 檔還能下載改好版面、可以繼續編輯的版本。要分享給別人只供參考，請在版面設定勾「設為唯讀」，或直接傳 PDF。'],
   ['#pnote', '列印時', '印的時候請選「實際大小」或「100%」，不要選「符合頁面大小」，印出來才會跟設定一樣。']
 ];
 let step = 0;
@@ -2152,6 +2508,20 @@ async function cvPdf(c, o, prog, stat) {
     pages.push({paras, w: v.width, h: v.height, p});
   }
   if (c.to === 'docx') {
+    // 有文字的頁面：表格、段落、圖片都照原本的位置重建，可以直接改字
+    const media = [];
+    let pid = 5000;
+    for (const [i, pg] of pages.entries()) {
+      stat(`重建第 ${i + 1} / ${pages.length} 頁（表格、文字）`); prog(i / pages.length);
+      try {
+        const r = await pdfPageWord(await doc.getPage(pg.p + 1), null, async blob => { const id = 'rIdX' + (media.length + 1); media.push({id, path: `media/x${media.length + 1}.png`, data: blob}); return {rid: id, pid: ++pid}; });
+        if (r) Object.assign(pg, {xml: r.xml, sect: r.sect, endsTbl: r.endsTbl});
+      } catch (e) { console.warn('PDF 重建失敗，改用段落', e); }
+    }
+    if (pages.some(pg => pg.xml)) {
+      for (const pg of pages) if (!pg.xml) { const {cv} = await cpdfRender(doc, pg.p, 150); pg.pic = {data: await cblob(cv, 'image/jpeg', 0.85), w: pg.w, h: pg.h}; cv.width = 0; }
+      return [{name: base + '.docx', data: await cdocx({font: o.font, media, pages: pages.map(pg => pg.xml ? {xml: pg.xml, sect: pg.sect, endsTbl: pg.endsTbl, w: pg.w, h: pg.h} : {pic: pg.pic, w: pg.w, h: pg.h, zero: true})})}];
+    }
     // 掃描的頁面沒有文字：放整頁圖片
     for (const pg of pages) if (!pg.paras.length) { const {cv} = await cpdfRender(doc, pg.p, 150); pg.pic = {data: await cblob(cv, 'image/jpeg', 0.85), w: pg.w, h: pg.h}; cv.width = 0; }
     if (!any) stat('這個 PDF 是掃描的圖片，沒有文字可以抓，已放成整頁圖片');
@@ -2168,13 +2538,14 @@ async function cvPdf(c, o, prog, stat) {
 const chtml = (title, body, css = '') => `<!DOCTYPE html>\n<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{max-width:860px;margin:2em auto;padding:0 1em;font:16px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 8px}${css}</style></head><body>\n${body}\n</body></html>`;
 
 // 簡單的 Word 檔：每一頁是一節（紙張大小跟原檔一樣），內容是段落、整頁圖片或表格
-async function cdocx({pages, font = 'ming'}) {
+async function cdocx({pages, font = 'ming', media = []}) {
   await need('zip');
   const zip = new JSZip(), rels = [], F = (FONTS[font] || FONTS.ming).office;
+  for (const md of media) { zip.file('word/' + md.path, md.data); rels.push(`<Relationship Id="${md.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${md.path}"/>`); }
   let rid = 0;
   const body = pages.map((pg, i) => {
     const W = pg.w || 595.3, H = pg.h || 841.9, land = W > H, mg = pg.zero ? 0 : (pg.m != null ? pg.m : 1134);
-    const sect = `<w:sectPr><w:pgSz w:w="${Math.round(W * 20)}" w:h="${Math.round(H * 20)}"${land ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${mg}" w:right="${mg}" w:bottom="${mg}" w:left="${mg}" w:header="${pg.zero ? 0 : 567}" w:footer="${pg.zero ? 0 : 567}" w:gutter="0"/></w:sectPr>`;
+    const sect = pg.sect || `<w:sectPr><w:pgSz w:w="${Math.round(W * 20)}" w:h="${Math.round(H * 20)}"${land ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${mg}" w:right="${mg}" w:bottom="${mg}" w:left="${mg}" w:header="${pg.zero ? 0 : 567}" w:footer="${pg.zero ? 0 : 567}" w:gutter="0"/></w:sectPr>`;
     const sp = '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>';
     let x = '';
     if (pg.pic) {
@@ -2189,7 +2560,8 @@ async function cdocx({pages, font = 'ming'}) {
       const hp = Math.max(8, Math.min(144, Math.round((q.h || 12) * 2)));
       return `<w:p><w:pPr><w:spacing w:before="0" w:after="${q.after != null ? q.after : 120}"/>${q.center ? '<w:jc w:val="center"/>' : '<w:jc w:val="both"/>'}</w:pPr><w:r><w:rPr>${q.b ? '<w:b/>' : ''}<w:sz w:val="${hp}"/><w:szCs w:val="${hp}"/></w:rPr><w:t xml:space="preserve">${esc(q.s)}</w:t></w:r></w:p>`;
     }).join('') || '<w:p/>';
-    return i < pages.length - 1 ? x + `<w:p><w:pPr>${sp}${sect}</w:pPr></w:p>` : x + sect;
+    if (pg.endsTbl && i === pages.length - 1) x += '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>';
+    return i < pages.length - 1 ? x + `<w:p><w:pPr>${i < pages.length - 1 && pg.xml ? '<w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>' : sp}${sect}</w:pPr></w:p>` : x + sect;
   }).join('');
   zip.file('[Content_Types].xml', XHEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
   zip.file('_rels/.rels', XHEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');

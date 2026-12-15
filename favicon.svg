@@ -61,8 +61,10 @@
     <path d="M232 292q0-38 38-38h178q24 0 38 19l32 43h234q38 0 38 38v322q0 38-38 38H270q-38 0-38-38z" fill="url(#goldBack)" stroke="#6a4615" stroke-width="3"/>
     <g filter="url(#soft)">
       <rect x="322" y="176" width="380" height="440" rx="14" fill="url(#paper)" stroke="#b99a62" stroke-width="2"/>
-      <text x="512" y="352" text-anchor="middle" font-family="Times New Roman, Times, serif" font-weight="700" font-size="164" fill="url(#ink)" letter-spacing="6">A4</text>
-      <rect x="392" y="374" width="240" height="7" rx="3.5" fill="#d8c49a"/>
+      <rect x="372" y="236" width="280" height="12" rx="6" fill="#d9c7a0"/>
+      <rect x="372" y="276" width="240" height="12" rx="6" fill="#d9c7a0"/>
+      <rect x="372" y="316" width="280" height="12" rx="6" fill="#d9c7a0"/>
+      <rect x="372" y="356" width="200" height="12" rx="6" fill="#d9c7a0"/>
     </g>
     <path d="M204 452q0-36 36-36h544q36 0 36 36l-28 268q-4 40-44 40H276q-40 0-44-40z" fill="url(#gold)" stroke="#7a5218" stroke-width="3"/>
     <path d="M232 450q0-14 14-14h532q14 0 14 14" fill="none" stroke="#fff6d2" stroke-opacity="0.8" stroke-width="3"/>

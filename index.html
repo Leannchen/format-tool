@@ -126,6 +126,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 <label>內文<select id="fsB"><option value="">照原檔</option><option value="10">10 pt</option><option value="10.5">10.5 pt</option><option value="11">11 pt</option><option value="12">12 pt</option><option value="13">13 pt</option><option value="14">14 pt</option><option value="16">16 pt</option></select></label>
 </div>
 <p class="hint">程式會依原檔字的大小，自動分出大標、中標、內文。選「照原檔」就不改。</p>
+<label class="chk"><input type="checkbox" id="just" checked><span>文字左右對齊<br><small style="color:var(--mute)">一段字換行後，上下每一行的左右兩邊都切齊（置中、靠右的標題不變）</small></span></label>
 <div class="f" style="font-weight:600;font-size:15px;margin-bottom:6px">邊界（mm）</div>
 <div class="m4">
 <label>上<input type="number" id="mt" min="0" max="80" step="1" value="20"></label>
@@ -182,7 +183,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 const $ = s => document.querySelector(s);
 const MM = 72 / 25.4;
 const PAPERS = {A4:[210,297],A3:[297,420],A5:[148,210],B5:[182,257],B4:[257,364],Letter:[215.9,279.4]};
-const IDS = ['paper','orient','font','mt','mb','ml','mr','mlink','trim','fit','valign','fname','ro','book','bpos','bafter','bsheet','fsH1','fsH2','fsB'];
+const IDS = ['paper','orient','font','mt','mb','ml','mr','mlink','trim','fit','valign','fname','ro','book','bpos','bafter','bsheet','fsH1','fsH2','fsB','just'];
 const items = [];
 let book = {N: 0, k: 0, at: 0, blanks: []};
 let uid = 0, merged = null, running = false, again = false, timer = 0, dl = null;
@@ -331,6 +332,16 @@ function sizeInit(el, xl) {
     p.classList.add('fsp');
   }
 }
+// 左右對齊：原本靠左的段落改成左右對齊（中文每個字平均分配間距），置中、靠右的不動
+function alignApply(el, on) {
+  for (const p of el.querySelectorAll('.fsp')) {
+    if (p.dataset.ta0 == null) p.dataset.ta0 = getComputedStyle(p).textAlign;
+    const plain = /^(start|left|justify|-webkit-auto)$/.test(p.dataset.ta0);
+    if (on && plain) { p.style.setProperty('text-align', 'justify', 'important'); p.style.setProperty('text-justify', 'inter-character', 'important'); }
+    else if (p.dataset.taOn) { p.style.setProperty('text-align', p.dataset.ta0, 'important'); p.style.removeProperty('text-justify'); }
+    if (on && plain) p.dataset.taOn = '1';
+  }
+}
 // 把選的字級套上去；s0 是這份檔案印出來的縮放比例，用來換算成實際 pt
 function sizeApply(el, o, s0) {
   const t = [o.fsB, o.fsH1, o.fsH2].map(v => parseFloat(v) || 0);
@@ -410,6 +421,7 @@ async function flow(it, o) {
       }
     }
     sizeInit(g.el, it.kind === 'xlsx');
+    if (it.kind === 'docx') alignApply(g.el, o.just);
     const L0 = paper(o, o.orient === 'auto' ? g.land : o.orient === 'landscape');
     if (sizeApply(g.el, o, L0.bw / (g.cw * 0.75))) g = measure(it, part, o);
     const {el, r, pl, pt, cw, end0, land} = g;
@@ -502,7 +514,7 @@ const units = units0;
 
 async function units0(it, o) {
   const trim = o.trim;
-  const key = it.parts ? [trim, !!it.one, o.font, o.fsH1, o.fsH2, o.fsB, o.paper, o.orient, o.mt, o.mb, o.ml, o.mr, JSON.stringify(it.ori || {})].join('|') : String(trim);
+  const key = it.parts ? [trim, !!it.one, o.font, o.fsH1, o.fsH2, o.fsB, o.just, o.paper, o.orient, o.mt, o.mb, o.ml, o.mr, JSON.stringify(it.ori || {})].join('|') : String(trim);
   if (it.u && it.u[key]) return it.u[key];
   if (it.parts) return (it.u = {[key]: await flow(it, o)})[key];
   it.u = it.u || {};
@@ -799,6 +811,34 @@ function fixSheet(x, o, one) {
   if (o.orient !== 'auto') ps.setAttribute('orientation', o.orient);
   ps.setAttribute('fitToWidth', '1'); ps.setAttribute('fitToHeight', one ? '1' : '0');
 }
+// Word 左右對齊：沒有設定對齊、或是靠左的段落，改成「左右對齊」(jc=both)；樣式裡是置中或靠右的不動
+function styleJc(sx) {
+  const m = {}, base = {};
+  let def = '';
+  for (const st of sx ? [...sx.getElementsByTagNameNS(W_NS, 'style')] : []) {
+    if (st.getAttributeNS(W_NS, 'type') !== 'paragraph') continue;
+    const id = st.getAttributeNS(W_NS, 'styleId'), jc = kid(kid(st, 'pPr') || st, 'jc');
+    if (jc && kid(st, 'pPr')) m[id] = jc.getAttributeNS(W_NS, 'val');
+    const b = kid(st, 'basedOn'); if (b) base[id] = b.getAttributeNS(W_NS, 'val');
+    if (st.getAttributeNS(W_NS, 'default') === '1') def = id;
+  }
+  const get = id => { for (let k = 0; id && k < 10; k++, id = base[id]) if (m[id]) return m[id]; return ''; };
+  return {get, def};
+}
+const JC_AFTER = ['textDirection', 'textAlignment', 'textboxTightWrap', 'outlineLvl', 'divId', 'cnfStyle', 'rPr', 'sectPr', 'pPrChange'];
+function justWord(x, S) {
+  for (const p of [...x.getElementsByTagNameNS(W_NS, 'p')]) {
+    if (!p.getElementsByTagNameNS(W_NS, 't').length) continue;
+    let pr = kid(p, 'pPr');
+    const ps = pr && kid(pr, 'pStyle'), jc = pr && kid(pr, 'jc');
+    const v = jc ? jc.getAttributeNS(W_NS, 'val') : S.get(ps ? ps.getAttributeNS(W_NS, 'val') : S.def);
+    if (v && !/^(left|start|both)$/.test(v)) continue;
+    if (!pr) { pr = x.createElementNS(W_NS, 'w:pPr'); p.insertBefore(pr, p.firstChild); }
+    let j = jc;
+    if (!j) { j = x.createElementNS(W_NS, 'w:jc'); pr.insertBefore(j, [...pr.children].find(c => JC_AFTER.includes(c.localName)) || null); }
+    j.setAttributeNS(W_NS, 'w:val', 'both');
+  }
+}
 function fontWord(x, name) {
   for (const rp of [...x.getElementsByTagNameNS(W_NS, 'rPrDefault')].map(d => kid(d, 'rPr')).filter(Boolean))
     if (!kid(rp, 'rFonts')) rp.insertBefore(x.createElementNS(W_NS, 'w:rFonts'), rp.firstElementChild);
@@ -860,10 +900,12 @@ async function editable(it, a) {
     const o = opts(), zip = await JSZip.loadAsync(await it.file.arrayBuffer());
     const re = a === 'word' ? /^word\/(document|styles|numbering|footnotes|endnotes|header\d*|footer\d*)\.xml$/ : /^xl\/(worksheets\/[^/]+|styles|workbook)\.xml$/;
     const name = (FONTS[o.font] || FONTS.ming).office;
+    const sf = a === 'word' && zip.file('word/styles.xml');
+    const S = styleJc(sf ? new DOMParser().parseFromString(await sf.async('string'), 'application/xml') : null);
     for (const f of Object.keys(zip.files).filter(f => re.test(f))) {
       const x = new DOMParser().parseFromString(await zip.file(f).async('string'), 'application/xml');
       if (x.getElementsByTagName('parsererror').length) throw new Error('檔案內容無法解析');
-      if (a === 'word') { if (f === 'word/document.xml') fixWord(x, o); fontWord(x, name); }
+      if (a === 'word') { if (f === 'word/document.xml') { fixWord(x, o); if (o.just) justWord(x, S); } fontWord(x, name); }
       else if (f === 'xl/styles.xml') fontSheet(x, name);
       else if (f === 'xl/workbook.xml') { if (o.ro) lockBook(x); }
       else { fixSheet(x, o, it.one); if (o.ro) lockSheet(x); }
@@ -1001,7 +1043,7 @@ const STEPS = [
   ['#drop', '放入檔案', '把要整理的 PDF、Word、Excel 或照片拖到這裡。手機上點一下，就能從「檔案」或「相簿」選，一次可以選很多個。'],
   ['#paper', '選紙張和方向', '選好要印的紙張大小。方向用「依每頁內容自動」時，寬的頁面會自動排成橫式。'],
   ['#font', '選字型', 'Word 和 Excel 檔可以選新細明體、標楷體或黑體。iPhone、Android、電腦排出來都一樣。'],
-  ['#fsz', '字的大小', '可以分別設定大標、中標、內文印出來是幾 pt。程式會照原檔字的大小自動分辨哪些是標題。選「照原檔」就不改。只對 Word、Excel 有效，PDF 和照片的字是固定的。'],
+  ['#fsz', '字的大小與對齊', '可以分別設定大標、中標、內文印出來是幾 pt。程式會照原檔字的大小自動分辨哪些是標題。選「照原檔」就不改。下方勾「文字左右對齊」，換行的每一行左右都會切齊。只對 Word、Excel 有效，PDF 和照片的字是固定的。'],
   ['.m4', '設定邊界', '填上、下、左、右要留多少空白（公釐）。勾「四邊一起改」時，改一格四邊都會跟著變。'],
   ['#book', '印成小冊子', '要印成對摺的小冊子時勾這個。頁數不是 4 的倍數時，會問你空白頁要加在哪裡；還可以下載「小冊子 PDF」，頁面已照印刷順序排好，雙面印出來對摺就完成。'],
   ['#trim', '裁掉原本的空白', '每份檔案原本的留白都不一樣。勾著這個，會先裁掉原本的空白，再照你的邊界重新排，邊界才會真的一樣。'],

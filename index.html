@@ -115,6 +115,8 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 #stage .xl{display:table;background:#fff;margin-bottom:40px}
 #stage .xl table{border-collapse:collapse;font-size:13px;line-height:1.4}
 #stage .xl td{border:1px solid #888;padding:3px 6px;white-space:nowrap;vertical-align:top}
+#stage .xl.xb td{border:0}
+#stage .xl.xw td{overflow:hidden;padding:1px 3px;line-height:1.25}
 #stage .eqc table.eq{table-layout:fixed!important;width:100%!important;margin-left:0!important;margin-right:0!important}
 #stage .eqc table.eq td,#stage .eqc table.eq th{white-space:normal!important;overflow-wrap:anywhere}
 #stage .xl.eqc{display:block}
@@ -353,6 +355,89 @@ function ink(cv) {
   return [Math.max(0, x0 - 2), Math.max(0, y0 - 2), Math.min(w, x1 + 3), Math.min(h, y1 + 3)];
 }
 
+// 讀 xlsx 的版面：每個工作表的隱藏狀態、列印範圍、手動分頁線、每一格真正的框線
+async function xlInfo(file) {
+  await need('zip');
+  const z = await JSZip.loadAsync(file), S = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const rd = async p => z.file(p) ? new DOMParser().parseFromString(await z.file(p).async('string'), 'application/xml') : null;
+  const wbx = await rd('xl/workbook.xml'), rel = await rd('xl/_rels/workbook.xml.rels'), sty = await rd('xl/styles.xml');
+  const target = {};
+  for (const r of rel.getElementsByTagName('Relationship')) target[r.getAttribute('Id')] = r.getAttribute('Target').replace(/^\//, '');
+  // 框線樣式
+  let borders = [], xfBorder = [], fonts = [], xfs = [];
+  if (sty) {
+    const W = {thin: '1px solid', hair: '1px solid', medium: '2px solid', thick: '3px solid', double: '3px double', dashed: '1px dashed', dotted: '1px dotted', mediumDashed: '2px dashed', dashDot: '1px dashed', mediumDashDot: '2px dashed', dashDotDot: '1px dotted', mediumDashDotDot: '2px dotted', slantDashDot: '2px dashed'};
+    const bl = sty.getElementsByTagNameNS(S, 'borders')[0];
+    borders = bl ? [...bl.children].map(b => {
+      const o = {};
+      for (const side of ['left', 'right', 'top', 'bottom']) {
+        const e = [...b.children].find(c => c.localName === side), st = e?.getAttribute('style');
+        if (!st || st === 'none') continue;
+        const c = [...e.children].find(c => c.localName === 'color')?.getAttribute('rgb');
+        o[side] = `${W[st] || '1px solid'} ${c && c.length >= 6 ? '#' + c.slice(-6) : '#000'}`;
+      }
+      return Object.keys(o).length ? o : null;
+    }) : [];
+    const cx = sty.getElementsByTagNameNS(S, 'cellXfs')[0];
+    xfBorder = cx ? [...cx.children].map(x => +x.getAttribute('borderId') || 0) : [];
+    // 字的大小、粗細、對齊、自動換行
+    const fl = sty.getElementsByTagNameNS(S, 'fonts')[0];
+    fonts = fl ? [...fl.children].map(f => { const k = n => [...f.children].find(c => c.localName === n); return {sz: parseFloat(k('sz')?.getAttribute('val')) || 0, b: !!k('b') && k('b').getAttribute('val') !== '0'}; }) : [];
+    xfs = cx ? [...cx.children].map(x => { const al = [...x.children].find(c => c.localName === 'alignment'); return {f: +x.getAttribute('fontId') || 0, h: al?.getAttribute('horizontal') || '', v: al?.getAttribute('vertical') || '', wrap: al?.getAttribute('wrapText') === '1' || al?.getAttribute('wrapText') === 'true'}; }) : [];
+  }
+  const sheets = [...wbx.getElementsByTagNameNS(S, 'sheet')], out = {};
+  const areas = {};
+  for (const d of wbx.getElementsByTagNameNS(S, 'definedName')) {
+    if (d.getAttribute('name') !== '_xlnm.Print_Area' || d.getAttribute('localSheetId') == null) continue;
+    const m = d.textContent.split(',')[0].match(/!\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?$/);
+    if (m) areas[+d.getAttribute('localSheetId')] = XLSX.utils.decode_range(`${m[1]}${m[2]}:${m[3] || m[1]}${m[4] || m[2]}`);
+  }
+  for (const [i, s] of sheets.entries()) {
+    const name = s.getAttribute('name'), rid = s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    const info = {hidden: /hidden/i.test(s.getAttribute('state') || ''), area: areas[i] || null, breaks: [], borders: null, bbox: null, cells: new Map(), cols: {}, rows: {}, land: null};
+    out[name] = info;
+    if (info.hidden) continue;
+    const p0 = target[rid] || '', x = await rd(p0.startsWith('xl/') ? p0 : 'xl/' + p0);
+    if (!x) continue;
+    const rb = x.getElementsByTagNameNS(S, 'rowBreaks')[0];
+    if (rb) info.breaks = [...rb.getElementsByTagNameNS(S, 'brk')].map(b => +b.getAttribute('id')).filter(n => n > 0);
+    // 紙張方向、欄寬（字元數換成 px）、列高（pt）
+    const ps = x.getElementsByTagNameNS(S, 'pageSetup')[0];
+    if (ps?.getAttribute('orientation')) info.land = ps.getAttribute('orientation') === 'landscape';
+    const chPx = Math.max(6, ((fonts[0]?.sz || 11) * 4 / 3) * 0.55);
+    for (const c of x.getElementsByTagNameNS(S, 'col')) {
+      const w = parseFloat(c.getAttribute('width')) || 0, hid = c.getAttribute('hidden') === '1';
+      for (let k = +c.getAttribute('min'); k <= Math.min(+c.getAttribute('max'), 400); k++) info.cols[k - 1] = hid ? 0 : Math.round(w * chPx + 5);
+    }
+    for (const r of x.getElementsByTagNameNS(S, 'row')) {
+      const n = +r.getAttribute('r') - 1;
+      if (r.getAttribute('hidden') === '1') info.rows[n] = 0; else if (r.getAttribute('ht')) info.rows[n] = parseFloat(r.getAttribute('ht'));
+    }
+    for (const c of x.getElementsByTagNameNS(S, 'c')) {
+      const xf = xfs[+c.getAttribute('s') || 0]; if (!xf) continue;
+      const css = {}, fo = fonts[xf.f];
+      if (fo?.sz) css['font-size'] = fo.sz * 4 / 3 + 'px';
+      if (fo?.b) css['font-weight'] = '700';
+      if (xf.h && xf.h !== 'general') css['text-align'] = {centerContinuous: 'center', distributed: 'justify', fill: 'left'}[xf.h] || xf.h;
+      css['vertical-align'] = {center: 'middle', top: 'top', bottom: 'bottom', distributed: 'middle', justify: 'middle'}[xf.v] || 'bottom';
+      css['white-space'] = xf.wrap ? 'pre-wrap' : 'pre';
+      info.cells.set(c.getAttribute('r'), css);
+    }
+    if (borders.some(Boolean)) {
+      const map = new Map();
+      let r0 = 1e9, c0 = 1e9, r1 = -1, c1 = -1;
+      for (const c of x.getElementsByTagNameNS(S, 'c')) {
+        const bd = borders[xfBorder[+c.getAttribute('s') || 0]];
+        if (!bd) continue;
+        const a = c.getAttribute('r'); map.set(a, bd);
+        const d = XLSX.utils.decode_cell(a);
+        r0 = Math.min(r0, d.r); r1 = Math.max(r1, d.r); c0 = Math.min(c0, d.c); c1 = Math.max(c1, d.c);
+      }
+      if (map.size) { info.borders = map; info.bbox = {s: {r: 0, c: c0}, e: {r: r1, c: c1}}; } // 上面的標題列沒有框線也保留
+    }
+  }
+  return out;
+}
 async function load(it) {
   if (it.ready) return;
   if (it.kind === 'pdf') {
@@ -385,15 +470,86 @@ async function load(it) {
         try { txt = new TextDecoder('utf-8', {fatal: true}).decode(buf); } catch (e) { txt = new TextDecoder('big5').decode(buf); }
         wb = XLSX.read(txt.replace(/^\uFEFF/, ''), {type: 'string', raw: true});
       } else wb = XLSX.read(await it.file.arrayBuffer());
+      // xlsx：讀列印範圍、分頁線、隱藏的工作表和真正的框線
+      let info = null;
+      if (/\.xls[xm]$/i.test(it.file.name)) try { info = await xlInfo(it.file); } catch (e) { console.warn('讀不到 Excel 的版面設定', e); }
       for (const name of wb.SheetNames) {
-        const ws = wb.Sheets[name];
-        if (!ws || !ws['!ref']) continue;
-        const t = new DOMParser().parseFromString(XLSX.utils.sheet_to_html(ws), 'text/html').querySelector('table');
-        if (!t || !t.textContent.trim()) continue;
-        t.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
-        const el = document.createElement('div');
-        el.className = 'xl'; el.append(t); box.append(el);
-        it.parts.push({el, name});
+        const ws = wb.Sheets[name], si = info?.[name];
+        if (!ws || !ws['!ref'] || si?.hidden) continue;
+        // 範圍：列印範圍 → 有框線的範圍 → 整張表
+        const full = XLSX.utils.decode_range(ws['!ref']), area = si?.area || si?.bbox || full;
+        const R = {s: {r: Math.max(area.s.r, full.s.r), c: Math.max(area.s.c, full.s.c)}, e: {r: Math.min(area.e.r, full.e.r), c: Math.min(area.e.c, full.e.c)}};
+        // 每一頁：照 Excel 的分頁線切開（每一段之後各放成一頁 A4）
+        const cuts = (si?.breaks || []).map(b => b - 1).filter(b => b >= R.s.r && b < R.e.r).sort((a, b) => a - b);
+        const segs = [];
+        let r0 = R.s.r;
+        for (const b of [...cuts, R.e.r]) { if (b >= r0) segs.push([r0, b]); r0 = b + 1; }
+        // 放成一頁 A4 字會太小（這一段比 A4 長很多）：從中間附近、不會切到合併格的列再分成兩頁
+        const merges = ws['!merges'] || [];
+        const okCut = r => !merges.some(m => m.s.r <= r && m.e.r > r && m.e.c >= R.s.c && m.s.c <= R.e.c);
+        const tall = (a, b) => {
+          if (si && Object.keys(si.cols).length) {
+            // 有欄寬、列高：直接用原檔的大小算
+            let W = 0, H = 0;
+            for (let c = R.s.c; c <= R.e.c; c++) W += si.cols[c] ?? 72;
+            for (let r = a; r <= b; r++) H += (si.rows[r] ?? 16) * 4 / 3;
+            return H / Math.max(W, 1) > (si.land ? 0.707 : 1.414) * 1.45;
+          }
+          const ref0 = ws['!ref'];
+          ws['!ref'] = XLSX.utils.encode_range({s: {r: a, c: R.s.c}, e: {r: b, c: R.e.c}});
+          const tb = new DOMParser().parseFromString(XLSX.utils.sheet_to_html(ws), 'text/html').querySelector('table');
+          ws['!ref'] = ref0;
+          const tmp = document.createElement('div'); tmp.className = 'xl'; tmp.append(tb); box.append(tmp);
+          const ratio = tb.offsetHeight / Math.max(tb.offsetWidth, 1); tmp.remove();
+          return ratio > 1.414 * 1.45;
+        };
+        for (let i = 0; i < segs.length && segs.length < 60; i++) {
+          const [a, b] = segs[i];
+          if (b - a < 6 || !tall(a, b)) continue;
+          const midR = Math.round((a + b) / 2);
+          let cut = -1;
+          for (let d = 0; d <= (b - a) / 2 - 2 && cut < 0; d++) for (const r of [midR + d, midR - d]) if (r > a + 1 && r < b - 1 && okCut(r)) { cut = r; break; }
+          if (cut < 0) continue;
+          segs.splice(i, 1, [a, cut], [cut + 1, b]); i--;
+        }
+        let k = 0;
+        for (const [a, b] of segs) {
+          const ref0 = ws['!ref'];
+          ws['!ref'] = XLSX.utils.encode_range({s: {r: a, c: R.s.c}, e: {r: b, c: R.e.c}});
+          const html = XLSX.utils.sheet_to_html(ws, {id: 'xt'});
+          ws['!ref'] = ref0;
+          const t = new DOMParser().parseFromString(html, 'text/html').querySelector('table');
+          if (!t || !t.textContent.trim()) continue;
+          const el = document.createElement('div');
+          el.className = 'xl';
+          if (si) {
+            // 照原檔的框線、欄寬、列高、字的大小和對齊畫
+            if (si.borders) el.classList.add('xb');
+            for (const td of t.querySelectorAll('td[id]')) {
+              const ad = td.id.replace(/^xt-/, ''), bd = si.borders?.get(ad), cs = si.cells.get(ad);
+              if (bd) for (const [side, css] of Object.entries(bd)) td.style.setProperty('border-' + side, css);
+              // 合併的格子：右邊、下面的框線記在被合併的格子上
+              if (si.borders && (td.colSpan > 1 || td.rowSpan > 1)) {
+                const d0 = XLSX.utils.decode_cell(ad), get = (r, c) => si.borders.get(XLSX.utils.encode_cell({r, c}));
+                for (let r = d0.r; r < d0.r + td.rowSpan; r++) { const v = get(r, d0.c + td.colSpan - 1)?.right; if (v) { td.style.setProperty('border-right', v); break; } }
+                for (let c = d0.c; c < d0.c + td.colSpan; c++) { const v = get(d0.r + td.rowSpan - 1, c)?.bottom; if (v) { td.style.setProperty('border-bottom', v); break; } }
+              }
+              if (cs) for (const [k2, v] of Object.entries(cs)) td.style.setProperty(k2, v);
+            }
+            if (Object.keys(si.cols).length) {
+              const cg = document.createElement('colgroup');
+              let tw = 0;
+              for (let c = R.s.c; c <= R.e.c; c++) { const w = si.cols[c] ?? 72, col = document.createElement('col'); col.style.width = w + 'px'; cg.append(col); tw += w; }
+              t.prepend(cg); t.style.tableLayout = 'fixed'; t.style.width = tw + 'px';
+              el.classList.add('xw');
+            }
+            [...t.rows].forEach((tr, i) => { const h = si.rows[a + i]; if (h === 0) tr.style.display = 'none'; else if (h) tr.style.height = h * 4 / 3 + 'px'; });
+            if (si.land != null) el.dataset.land = si.land ? '1' : '0';
+          }
+          t.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+          el.append(t); box.append(el);
+          it.parts.push({el, name: segs.length > 1 ? `${name}（第 ${++k} 頁）` : name});
+        }
       }
     }
     if (!it.parts.length) throw new Error('empty');
@@ -414,7 +570,7 @@ function measure(it, part, o) {
   const cw = it.kind === 'xlsx' ? Math.max(r.width, 680) : r.width - pl - pr, end0 = r.height - pb;
   // 用原檔記錄的紙張寬高（同單位）判斷直橫
   const pw0 = parseFloat(el.style.width) || 0, ph0 = parseFloat(el.style.minHeight) || parseFloat(el.style.height) || 0;
-  const land = it.kind === 'docx' ? pw0 > 0 && ph0 > 0 && pw0 > ph0 : cw > 900;
+  const land = it.kind === 'docx' ? pw0 > 0 && ph0 > 0 && pw0 > ph0 : el.dataset.land ? el.dataset.land === '1' : cw > 900;
   // 原檔一頁的高度（docx-preview 以 pt 記錄，換成 px）
   const pagePx = /pt$/.test(el.style.minHeight) ? ph0 * 4 / 3 : ph0;
   return {el, r, pl, pt, cw, end0, land, pb: r.height - end0, pagePx};
@@ -1310,7 +1466,7 @@ function add(files) {
       : ext === 'docx' ? 'docx'
       : ['xlsx', 'xls', 'xlsm', 'csv', 'ods'].includes(ext) ? 'xlsx'
       : f.type.startsWith('image/') ? 'img' : '';
-    const it = {id: ++uid, file: f, kind, one: kind === 'pdf'}; // PDF 預設照原檔分頁：原本同一頁的內容不拆開
+    const it = {id: ++uid, file: f, kind, one: kind === 'pdf' || kind === 'xlsx'}; // Excel 預設每一頁（分頁線之間）縮放成一頁 // PDF 預設照原檔分頁：原本同一頁的內容不拆開
     if (!kind) it.err = ext === 'doc' ? '舊版 .doc 請先在 Word 另存成 .docx 或 PDF' : '不支援這種檔案，請先轉成 PDF';
     items.push(it);
   }

@@ -947,9 +947,31 @@ function cutRows(cv, maxPx, hard) {
     const h = Math.floor(maxPx), sub = document.createElement('canvas');
     sub.width = cv.width; sub.height = h;
     sub.getContext('2d').drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
-    const b = blank(sub, h * 0.4, h - 2);
+    let b = blank(sub, h * 0.4, h - 2);
+    // 切點上面如果只有一行標題（下面接著的表格被分到下一頁），標題跟著表格一起移到下一頁
+    if (b > 0) {
+      const w = sub.width, d = sub.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, w, b).data;
+      const inkRow = y => { for (let x = 0, o = y * w * 4; x < w; x++, o += 4) if (d[o] < 200 || d[o + 1] < 200 || d[o + 2] < 200) return true; return false; };
+      let y2 = b - 1;
+      while (y2 > 0 && !inkRow(y2)) y2--;
+      let y1 = y2;
+      while (y1 > 0 && inkRow(y1)) y1--;
+      const tall = y2 - y1, gap = (() => { let g = 0, y = y1; while (y > 0 && !inkRow(y)) { y--; g++; } return g; })();
+      if (tall > 0 && tall < maxPx * 0.05 && gap > tall * 0.3) {
+        const b2 = blank(sub, h * 0.3, y1);
+        if (b2 > 0) b = b2;
+      }
+    }
+    // 找不到空白列（表格太長）：切在表格的橫線上，這條線上下兩頁都保留，不會切到格子裡的字
+    let line = null;
+    if (b <= 0 && hard) {
+      const w = sub.width, d = sub.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, w, h).data;
+      const lineRow = r => { let n = 0; for (let x = 0, o = r * w * 4; x < w; x++, o += 4) if (d[o] < 160 && d[o + 1] < 160 && d[o + 2] < 160) n++; return n > w * 0.6; };
+      for (let r = h - 3; r > h * 0.4; r--) if (lineRow(r)) { let r0 = r; while (r0 > 0 && lineRow(r0 - 1)) r0--; if (r0 > h * 0.3) line = [r0, r + 1]; break; }
+    }
     sub.width = 0;
     if (b <= 0 && !hard) return null;
+    if (line) { rows.push([y, y + line[1]]); y += line[0]; continue; }
     const cut = y + (b > 0 ? b : h);
     rows.push([y, cut]); y = cut;
   }

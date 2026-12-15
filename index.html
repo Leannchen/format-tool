@@ -22,7 +22,10 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans TC","
 header{background:var(--cream);color:#3a2e1a}
 h1{font:600 clamp(32px,5vw,48px)/1.05 Outfit,"Noto Sans TC",sans-serif;margin:0 0 10px}
 header p{margin:0 0 20px;max-width:60ch;font-size:17px}
-#drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;border:2px dashed #8a7550;border-radius:14px;background:rgba(255,255,255,.45);cursor:pointer;text-align:center;padding:20px;font-size:18px;font-weight:600}
+#drop,#cdrop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;border:2px dashed #8a7550;border-radius:14px;background:rgba(255,255,255,.45);cursor:pointer;text-align:center;padding:20px;font-size:18px;font-weight:600}
+#cdrop small{font-weight:400;font-size:15px}
+#cdrop.on{background:#fff;border-color:var(--org)}
+#cdrop:focus-within{outline:3px solid var(--deep);outline-offset:3px}
 #drop small{font-weight:400;font-size:15px}
 #drop.on{background:#fff;border-color:var(--org)}
 #drop:focus-within{outline:3px solid var(--deep);outline-offset:3px}
@@ -105,19 +108,57 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 .book .bhow{font-weight:400;font-size:14px;color:var(--mute)}
 #brow{margin:-4px 0 10px}
 .book [hidden]{display:none}
+.tabs{display:flex;gap:6px;margin:0 0 16px;flex-wrap:wrap}
+.tabs button{border-radius:999px;border:1px solid #8a7550;background:transparent;color:#3a2e1a;padding:8px 20px;font-size:16px}
+.tabs button[aria-selected=true]{background:#3a2e1a;border-color:#3a2e1a;color:#fff3dc}
+[hidden]{display:none!important}
+#pgCv .wrap{display:block;max-width:980px}
+#cbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+#cstat{flex:1 1 200px;color:var(--mute);font-size:15px}
+#clist{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:14px}
+#clist li.cv{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg)}
+#clist .ch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+#clist .nm{flex:1 1 200px;overflow-wrap:anywhere}
+#clist .pg{color:var(--mute);font-size:14px}
+#clist .rm{min-height:40px;padding:6px 12px;font-size:14px}
+#clist label.to{max-width:420px}
+#clist .cset{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 12px;margin-bottom:12px}
+#clist .cset label{font-size:14px;font-weight:600}
+#clist .crow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#clist progress{flex:1 1 160px;height:10px;accent-color:var(--org)}
+#clist .cs{font-size:14px;color:var(--mute);flex:1 1 100%}
+#clist .err{color:var(--org);font-size:14px;margin:0}
+.fmts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin:0 0 18px;padding:0;list-style:none}
+.fmts li{background:var(--soft);border-radius:10px;padding:10px 14px;font-size:14px}
+.fmts b{display:block;font-size:15px;margin-bottom:2px}
+#cstage{position:absolute;left:-20000px;top:0;background:#fff;color:#000}
+#cstage *{font-family:var(--df,"Noto Serif TC",serif)!important}
+#cstage section.docx{margin:0!important;box-shadow:none!important}
+#cstage .xl{display:table;background:#fff;padding:2px}
+#cstage .xl table{border-collapse:collapse;font-size:13px;line-height:1.4}
+#cstage .xl td{border:1px solid #888;padding:3px 6px;white-space:nowrap;vertical-align:top}
 .empty{border:1px dashed var(--line);border-radius:12px;padding:28px;color:var(--mute);text-align:center}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap">
 <div class="hd"><h1>文件格式統一</h1><button id="help" type="button">使用教學</button></div>
+<div class="tabs" role="tablist" aria-label="功能"><button type="button" role="tab" id="tabFmt" aria-selected="true" aria-controls="pgFmt">格式統一</button><button type="button" role="tab" id="tabCv" aria-selected="false" aria-controls="pgCv">檔案互轉</button></div>
+<div id="hFmt">
 <p>把 PDF、Word、Excel 和圖片丟進來，每一頁都排到同一種紙張、同樣的邊界。不管用 iPhone、Android 或電腦，排出來的版面都一樣。檔案只在你的裝置上處理，不會上傳；每個人只看得到自己放進來的檔案，別人看不到。</p>
 <label id="drop">拖曳檔案到這裡，或點一下選擇檔案
 <small>支援 PDF、Word（.docx）、Excel（.xlsx、.xls、.csv）、JPG、PNG、WebP</small>
 <input type="file" id="pick" multiple accept=".pdf,application/pdf,image/*,.docx,.xlsx,.xls,.xlsm,.csv,.ods" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+</div>
+<div id="hCv" hidden>
+<p>把檔案換成別的格式：PDF 轉 Word、Word 轉 PDF、MP4 轉 MP3、MP3 轉 WAV、圖片換格式……每個檔案都可以自己選要轉成什麼、調畫質和大小。檔案只在你的裝置上轉換，不會上傳。</p>
+<label id="cdrop">拖曳檔案到這裡，或點一下選擇檔案
+<small>PDF、Word、Excel／CSV、圖片、文字檔、聲音（MP3、WAV、M4A…）、影片（MP4、MOV、WebM…）</small>
+<input type="file" id="cpick" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label>
+</div>
 </div></header>
 
-<main class="band"><div class="wrap">
+<main class="band" id="pgFmt" role="tabpanel" aria-labelledby="tabFmt"><div class="wrap">
 <section id="opts">
 <h2>版面設定</h2>
 <label class="f">紙張<select id="paper"><option value="A4">A4（210 × 297 mm）</option><option value="A3">A3（297 × 420 mm）</option><option value="A5">A5（148 × 210 mm）</option><option value="B5">B5（182 × 257 mm）</option><option value="B4">B4（257 × 364 mm）</option><option value="Letter">Letter（216 × 279 mm）</option></select></label>
@@ -174,6 +215,24 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 <div id="grid"><div class="empty">加入檔案後，這裡會顯示每一頁排好的樣子。虛線是邊界。</div></div>
 </section>
 </div></main>
+<main class="band" id="pgCv" role="tabpanel" aria-labelledby="tabCv" hidden><div class="wrap">
+<div id="cbar"><span id="cstat" role="status">還沒有檔案</span><button type="button" id="cClr" disabled>清除全部</button><button type="button" class="go" id="cAll" disabled>全部轉檔並下載</button></div>
+<ul id="clist"></ul>
+<div id="cempty">
+<h2>可以怎麼轉</h2>
+<ul class="fmts">
+<li><b>PDF</b>Word（可以改字，或照原樣）、JPG、PNG、WebP、長圖、TXT、HTML、Markdown、只留部分頁面、壓縮變小</li>
+<li><b>Word（.docx）</b>PDF、JPG、PNG、TXT、HTML、Markdown</li>
+<li><b>Excel、CSV、ODS</b>XLSX、XLS、ODS、CSV、TXT、JSON、HTML、PDF、Word 表格、PNG、JPG</li>
+<li><b>圖片</b>JPG、PNG、WebP、BMP、GIF、TIFF、ICO、PDF、Word；可以改大小、旋轉、翻轉</li>
+<li><b>文字檔（TXT、Markdown、HTML）</b>PDF、Word、HTML、TXT、PNG、JPG</li>
+<li><b>聲音</b>MP3、WAV、M4A、AAC、OGG、OPUS、FLAC、AIFF、WMA、WebM；可以調音質、取樣率、聲道、音量、淡入淡出、剪頭尾</li>
+<li><b>影片</b>MP4、MOV、WebM、MKV、AVI、GIF 動圖，或只取聲音（MP3、WAV…）、擷取一張畫面；可以調畫面大小、畫質、速度、旋轉、靜音、剪頭尾</li>
+</ul>
+</div>
+<p class="note"><b>小提醒：</b>聲音和影片第一次轉檔時要先下載轉檔程式（約 30 MB），之後就不用。影片轉檔在手機上會比較慢，很大的影片（超過約 1 GB）可能因為記憶體不夠而失敗，可以先剪短或選小一點的畫面。舊版 Word（.doc）請先另存成 .docx。</p>
+</div></main>
+<div id="cstage" aria-hidden="true"></div>
 <div id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vtitle"><div id="vbar"><b id="vtitle">預覽</b><button type="button" id="vclose">關閉預覽</button></div><div id="vpages"></div></div>
 <div id="stage" aria-hidden="true"></div>
 <div id="tour" hidden>
@@ -1403,7 +1462,7 @@ const drop = $('#drop');
 ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
 drop.addEventListener('drop', e => add([...e.dataTransfer.files]));
 document.addEventListener('dragover', e => e.preventDefault());
-document.addEventListener('drop', e => { e.preventDefault(); if (!drop.contains(e.target)) add([...e.dataTransfer.files]); });
+document.addEventListener('drop', e => { e.preventDefault(); if ($('#pgFmt').hidden) cvAdd([...e.dataTransfer.files]); else if (!drop.contains(e.target)) add([...e.dataTransfer.files]); });
 
 for (const id of ['mt', 'mb', 'ml', 'mr']) $('#' + id).addEventListener('input', e => {
   if ($('#mlink').checked) for (const k of ['mt', 'mb', 'ml', 'mr']) if (k !== id) $('#' + k).value = e.target.value;
@@ -1556,7 +1615,7 @@ tourRO.observe(document.body);
 addEventListener('scroll', place, {passive: true});
 let seen = false;
 try { seen = localStorage.getItem('fmt-tour') === '1'; } catch (e) {}
-if (!seen) setTimeout(startTour, 400);
+if (!seen && location.hash !== '#convert') setTimeout(startTour, 400);
 
 // 不在 Claude 裡開啟（一般網址）時，用瀏覽器原本的下載方式
 if (!window.claude?.use) dl = {save: async ({filename, data}) => {
@@ -1567,6 +1626,833 @@ if (!window.claude?.use) dl = {save: async ({filename, data}) => {
   return {status: 'saved'};
 }};
 window.claude?.use?.('downloads').then(d => { dl = d; if (merged) render(opts()); else if (!d) say(''); }).catch(() => {});
+
+// ================= 檔案互轉 =================
+// 每種檔案能轉成哪些格式、每種格式可以調哪些設定。全部在這台裝置上處理，不上傳。
+const CV = [];
+let cvId = 0, cvChain = Promise.resolve();
+const CF = {
+  pages: {t: '頁碼範圍', type: 'text', ph: '全部（例：1-3,5）'},
+  dpi: {t: '解析度', o: [['150', '一般（150 dpi）'], ['72', '小檔（72 dpi）'], ['200', '清楚（200 dpi）'], ['300', '印刷用（300 dpi）']]},
+  q: {t: '圖片品質', o: [['0.9', '高'], ['0.8', '中'], ['0.6', '小檔'], ['1', '最高']]},
+  font: {t: '字型', o: [['ming', '新細明體'], ['kai', '標楷體'], ['hei', '黑體']]},
+  fsz: {t: '字的大小', o: [['12', '12 pt'], ['10', '10 pt'], ['11', '11 pt'], ['14', '14 pt'], ['16', '16 pt'], ['18', '18 pt']]},
+  paper: {t: '紙張', o: [['A4', 'A4'], ['A3', 'A3'], ['A5', 'A5'], ['B5', 'B5'], ['B4', 'B4'], ['Letter', 'Letter']]},
+  ipaper: {t: '頁面大小', o: [['img', '跟圖片一樣大'], ['A4', 'A4'], ['A3', 'A3'], ['A5', 'A5'], ['B5', 'B5'], ['Letter', 'Letter']]},
+  orient: {t: '方向', o: [['auto', '自動'], ['portrait', '直式'], ['landscape', '橫式']]},
+  margin: {t: '邊界', o: [['20', '20 mm'], ['10', '10 mm'], ['15', '15 mm'], ['25', '25 mm'], ['0', '不留邊']]},
+  sheet: {t: '工作表', o: [['all', '全部']]},
+  enc: {t: '文字編碼', o: [['bom', 'UTF-8（Excel 開啟不亂碼）'], ['utf8', 'UTF-8（不加 BOM）']]},
+  sep: {t: '分隔符號', o: [[',', '逗號 ,'], [';', '分號 ;'], ['\t', 'Tab']]},
+  w: {t: '寬度（像素）', type: 'number', ph: '原始大小'},
+  bg: {t: '透明的地方', o: [['#ffffff', '填白色'], ['#000000', '填黑色']]},
+  rot: {t: '旋轉', o: [['0', '不轉'], ['90', '右轉 90°'], ['270', '左轉 90°'], ['180', '轉 180°']]},
+  flip: {t: '翻轉', o: [['', '不翻'], ['h', '左右翻'], ['v', '上下翻']]},
+  ico: {t: '圖示大小', o: [['256', '256 × 256'], ['128', '128 × 128'], ['64', '64 × 64'], ['48', '48 × 48'], ['32', '32 × 32'], ['16', '16 × 16']]},
+  ab: {t: '位元率（音質）', o: [['192', '192 kbps'], ['320', '320 kbps（最好）'], ['256', '256 kbps'], ['160', '160 kbps'], ['128', '128 kbps'], ['96', '96 kbps'], ['64', '64 kbps（最小）']]},
+  sr: {t: '取樣率', o: [['', '跟原檔一樣'], ['48000', '48000 Hz'], ['44100', '44100 Hz（CD）'], ['32000', '32000 Hz'], ['22050', '22050 Hz'], ['16000', '16000 Hz（語音）'], ['8000', '8000 Hz（電話）']]},
+  ac: {t: '聲道', o: [['', '跟原檔一樣'], ['2', '立體聲'], ['1', '單聲道']]},
+  bits: {t: '位元深度', o: [['16', '16 位元'], ['24', '24 位元'], ['32', '32 位元']]},
+  vol: {t: '音量', o: [['1', '不變'], ['0.5', '50%'], ['0.75', '75%'], ['1.25', '125%'], ['1.5', '150%'], ['2', '200%']]},
+  fade: {t: '淡入淡出', o: [['0', '不要'], ['1', '1 秒'], ['2', '2 秒'], ['3', '3 秒'], ['5', '5 秒']]},
+  ss: {t: '從幾分幾秒開始', type: 'text', ph: '0:00（從頭）'},
+  to: {t: '到幾分幾秒結束', type: 'text', ph: '到最後'},
+  res: {t: '畫面大小（高度）', o: [['', '跟原檔一樣'], ['2160', '2160（4K）'], ['1440', '1440'], ['1080', '1080（Full HD）'], ['720', '720（HD）'], ['480', '480'], ['360', '360'], ['240', '240']]},
+  gres: {t: '畫面大小（高度）', o: [['360', '360'], ['240', '240'], ['480', '480'], ['720', '720'], ['', '跟原檔一樣（檔案很大）']]},
+  crf: {t: '畫質', o: [['23', '標準'], ['18', '高畫質（檔案大）'], ['28', '較小檔'], ['33', '最小檔']]},
+  fps: {t: '每秒張數', o: [['', '跟原檔一樣'], ['60', '60'], ['30', '30'], ['24', '24'], ['15', '15'], ['10', '10']]},
+  gfps: {t: '每秒張數', o: [['10', '10'], ['15', '15'], ['20', '20'], ['5', '5']]},
+  speed: {t: '播放速度', o: [['1', '正常'], ['0.5', '0.5 倍（慢）'], ['0.75', '0.75 倍'], ['1.25', '1.25 倍'], ['1.5', '1.5 倍'], ['2', '2 倍（快）']]},
+  mute: {t: '聲音', o: [['', '保留'], ['1', '去掉聲音']]},
+  loop: {t: '重複播放', o: [['0', '一直重複'], ['-1', '只播一次']]},
+  at: {t: '擷取第幾分幾秒', type: 'text', ph: '0:01'}
+};
+const AUD = ['ab', 'sr', 'ac', 'vol', 'fade', 'ss', 'to'], AUDL = ['bits', 'sr', 'ac', 'vol', 'fade', 'ss', 'to'];
+const VID = ['res', 'crf', 'fps', 'speed', 'rot', 'mute', 'ss', 'to'];
+const IMG = ['w', 'rot', 'flip'];
+const CT = {
+  pdf: {name: 'PDF', to: [
+    ['docx', 'Word（可以改字）', ['pages', 'font']], ['docxImg', 'Word（照原樣，不能改字）', ['pages', 'dpi']],
+    ['jpg', 'JPG 圖片（每頁一張）', ['pages', 'dpi', 'q']], ['png', 'PNG 圖片（每頁一張）', ['pages', 'dpi']], ['webp', 'WebP 圖片（每頁一張）', ['pages', 'dpi', 'q']],
+    ['long', '長圖 JPG（全部頁接成一張）', ['pages', 'dpi', 'q']], ['txt', '純文字 TXT', ['pages']], ['html', 'HTML 網頁', ['pages']], ['md', 'Markdown', ['pages']],
+    ['pdfPick', 'PDF（只留選的頁面）', ['pages']], ['pdfSmall', 'PDF（壓縮變小）', ['pages', 'dpi', 'q']]]},
+  word: {name: 'Word', to: [
+    ['pdf', 'PDF', ['font']], ['jpg', 'JPG 圖片（每頁一張）', ['font', 'dpi', 'q']], ['png', 'PNG 圖片（每頁一張）', ['font', 'dpi']],
+    ['txt', '純文字 TXT', []], ['html', 'HTML 網頁', []], ['md', 'Markdown', []]]},
+  sheet: {name: '試算表', to: [
+    ['xlsx', 'Excel（.xlsx）', ['sheet']], ['xls', 'Excel 97-2003（.xls）', ['sheet']], ['ods', 'OpenDocument（.ods）', ['sheet']],
+    ['csv', 'CSV', ['sheet', 'enc', 'sep']], ['tsv', 'TXT（Tab 分隔）', ['sheet', 'enc']], ['json', 'JSON', ['sheet']], ['html', 'HTML 網頁', ['sheet']],
+    ['pdf', 'PDF', ['sheet', 'paper', 'orient', 'margin', 'font']], ['docx', 'Word（表格，可以改）', ['sheet', 'font', 'orient']],
+    ['png', 'PNG 圖片', ['sheet', 'font']], ['jpg', 'JPG 圖片', ['sheet', 'font', 'q']]]},
+  image: {name: '圖片', to: [
+    ['jpg', 'JPG', ['w', 'q', 'bg', 'rot', 'flip']], ['png', 'PNG', IMG], ['webp', 'WebP', ['w', 'q', 'rot', 'flip']], ['bmp', 'BMP', ['w', 'bg', 'rot', 'flip']],
+    ['gif', 'GIF', IMG], ['tiff', 'TIFF', IMG], ['ico', 'ICO 圖示', ['ico']],
+    ['pdf', 'PDF', ['ipaper', 'orient', 'margin', 'bg', 'rot']], ['docx', 'Word（放進這張圖）', ['rot']]]},
+  text: {name: '文字', to: [
+    ['pdf', 'PDF', ['paper', 'orient', 'margin', 'font', 'fsz']], ['docx', 'Word', ['font', 'fsz']], ['html', 'HTML 網頁', []], ['txt', '純文字 TXT', []],
+    ['png', 'PNG 圖片', ['font', 'fsz']], ['jpg', 'JPG 圖片', ['font', 'fsz', 'q']]]},
+  audio: {name: '聲音', to: [
+    ['mp3', 'MP3', AUD], ['wav', 'WAV（無損）', AUDL], ['m4a', 'M4A（AAC）', AUD], ['aac', 'AAC', AUD], ['ogg', 'OGG', AUD],
+    ['opus', 'OPUS', ['ab', 'ac', 'vol', 'fade', 'ss', 'to']], ['flac', 'FLAC（無損）', ['bits', 'sr', 'ac', 'vol', 'fade', 'ss', 'to']],
+    ['aiff', 'AIFF（無損）', AUDL], ['wma', 'WMA', AUD], ['weba', 'WebM 聲音', ['ab', 'ac', 'vol', 'fade', 'ss', 'to']]]},
+  video: {name: '影片', to: [
+    ['mp4', 'MP4 影片', VID], ['mov', 'MOV 影片', VID], ['webm', 'WebM 影片', VID], ['mkv', 'MKV 影片', VID], ['avi', 'AVI 影片', VID],
+    ['gif', 'GIF 動圖', ['gres', 'gfps', 'speed', 'rot', 'loop', 'ss', 'to']],
+    ['mp3', 'MP3（只要聲音）', AUD], ['wav', 'WAV（只要聲音）', AUDL], ['m4a', 'M4A（只要聲音）', AUD], ['aac', 'AAC（只要聲音）', AUD], ['ogg', 'OGG（只要聲音）', AUD],
+    ['opus', 'OPUS（只要聲音）', ['ab', 'ac', 'vol', 'fade', 'ss', 'to']], ['flac', 'FLAC（只要聲音）', ['bits', 'sr', 'ac', 'vol', 'fade', 'ss', 'to']],
+    ['jpg', 'JPG（擷取一張畫面）', ['at', 'res']], ['png', 'PNG（擷取一張畫面）', ['at', 'res']]]}
+};
+// 預設轉成什麼（照常見需求）
+const CDEF = {pdf: 'docx', word: 'pdf', sheet: 'xlsx', image: 'jpg', text: 'pdf', audio: 'mp3', video: 'mp4'};
+function cvKind(f) {
+  const e = (f.name.split('.').pop() || '').toLowerCase(), t = f.type || '';
+  if (e === 'pdf' || t === 'application/pdf') return 'pdf';
+  if (e === 'docx' || e === 'docm') return 'word';
+  if (['xlsx', 'xls', 'xlsm', 'xlsb', 'csv', 'tsv', 'ods', 'numbers'].includes(e)) return 'sheet';
+  if (['txt', 'md', 'markdown', 'html', 'htm', 'json', 'xml', 'log', 'srt', 'vtt'].includes(e) || t.startsWith('text/')) return 'text';
+  if (['mp3', 'wav', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wma', 'aif', 'aiff', 'amr', 'weba', 'caf', 'ac3', 'm4r'].includes(e) || t.startsWith('audio/')) return 'audio';
+  if (['mp4', 'mov', 'm4v', 'webm', 'mkv', 'avi', 'wmv', 'flv', '3gp', 'mpg', 'mpeg', 'ts', 'mts', 'm2ts', 'ogv'].includes(e) || t.startsWith('video/')) return 'video';
+  if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'svg', 'ico', 'avif', 'heic', 'heif', 'tif', 'tiff'].includes(e) || t.startsWith('image/')) return 'image';
+  if (e === 'doc') return 'olddoc';
+  return '';
+}
+const cbase = f => f.name.replace(/\.[^.]+$/, '') || '檔案';
+const csize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const ctime = s => { s = String(s || '').trim(); if (!s) return null; const p = s.split(':').map(Number); if (p.some(isNaN)) return NaN; return p.reduce((a, b) => a * 60 + b, 0); };
+
+function cvAdd(files) {
+  for (const f of files) {
+    const kind = cvKind(f);
+    const c = {id: ++cvId, file: f, kind, to: CDEF[kind], set: {}, sheets: null};
+    CV.push(c);
+    if (kind === 'sheet') cvBook(c).then(wb => { c.sheets = wb.SheetNames; cvRender(); }).catch(() => {});
+  }
+  cvRender();
+}
+function cvRender() {
+  const ul = $('#clist');
+  ul.innerHTML = '';
+  for (const c of CV) {
+    const li = document.createElement('li');
+    li.className = 'cv'; li.dataset.id = c.id;
+    const T = CT[c.kind];
+    let h = `<div class="ch"><b class="nm">${esc(c.file.name)}</b><span class="pg">${T ? T.name : '不支援'}・${csize(c.file.size)}</span><button type="button" class="rm" aria-label="移除 ${esc(c.file.name)}">移除</button></div>`;
+    if (!T) {
+      h += `<p class="err">${c.kind === 'olddoc' ? '舊版 Word（.doc）在瀏覽器裡讀不了，請先用 Word 另存成 .docx 再放進來。' : '這種檔案還不能轉。'}</p>`;
+    } else {
+      const sel = T.to.map(([v, t]) => `<option value="${v}"${v === c.to ? ' selected' : ''}>${t}</option>`).join('');
+      h += `<label class="f to">轉成<select class="to">${sel}</select></label><div class="cset">`;
+      const tgt = T.to.find(x => x[0] === c.to) || T.to[0];
+      for (const k of tgt[2]) {
+        const F = CF[k], id = `c${c.id}_${k}`, val = c.set[k];
+        let opts = F.o;
+        if (k === 'sheet') opts = [['all', (c.sheets || []).length > 1 ? '全部' : '第一個'], ...(c.sheets || []).map((n, i) => [String(i), n])];
+        if (F.type) h += `<label for="${id}">${F.t}<input id="${id}" data-k="${k}" type="${F.type}" ${F.type === 'number' ? 'min="1" inputmode="numeric"' : ''} placeholder="${F.ph}" value="${esc(val || '')}"></label>`;
+        else h += `<label for="${id}">${F.t}<select id="${id}" data-k="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}"${val === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+      }
+      h += `</div><div class="crow"><button type="button" class="go run">轉檔並下載</button><progress max="1" hidden></progress><span class="cs" role="status"></span></div>`;
+    }
+    li.innerHTML = h;
+    ul.append(li);
+  }
+  const ok = CV.filter(c => CT[c.kind]).length;
+  $('#cstat').textContent = CV.length ? `${CV.length} 個檔案${ok < CV.length ? `（${CV.length - ok} 個不能轉）` : ''}` : '還沒有檔案';
+  $('#cAll').disabled = !ok; $('#cClr').disabled = !CV.length;
+  $('#cempty').hidden = !!CV.length;
+}
+const cget = c => {
+  const tgt = CT[c.kind].to.find(x => x[0] === c.to) || CT[c.kind].to[0];
+  const o = {};
+  for (const k of tgt[2]) o[k] = c.set[k] != null ? c.set[k] : (k === 'sheet' ? 'all' : CF[k].type ? '' : CF[k].o[0][0]);
+  return o;
+};
+$('#clist').addEventListener('change', e => {
+  const li = e.target.closest('li.cv'); if (!li) return;
+  const c = CV.find(x => x.id === +li.dataset.id); if (!c) return;
+  if (e.target.matches('select.to')) { c.to = e.target.value; cvRender(); li.parentNode && $(`#clist li[data-id="${c.id}"] select.to`).focus(); return; }
+  if (e.target.dataset.k) c.set[e.target.dataset.k] = e.target.value;
+});
+$('#clist').addEventListener('input', e => {
+  const li = e.target.closest('li.cv'); if (!li || !e.target.dataset.k || e.target.tagName !== 'INPUT') return;
+  const c = CV.find(x => x.id === +li.dataset.id); if (c) c.set[e.target.dataset.k] = e.target.value;
+});
+$('#clist').addEventListener('click', e => {
+  const li = e.target.closest('li.cv'); if (!li) return;
+  const c = CV.find(x => x.id === +li.dataset.id); if (!c) return;
+  if (e.target.closest('.rm')) { if (c.busy) return; CV.splice(CV.indexOf(c), 1); cvRender(); return; }
+  if (e.target.closest('.run')) cvQueue(c);
+});
+$('#cAll').addEventListener('click', () => { for (const c of CV) if (CT[c.kind]) cvQueue(c); });
+$('#cClr').addEventListener('click', () => { for (let i = CV.length - 1; i >= 0; i--) if (!CV[i].busy) CV.splice(i, 1); cvRender(); });
+
+function cui(c) {
+  const li = $(`#clist li[data-id="${c.id}"]`);
+  return {
+    st: t => { const s = li && li.querySelector('.cs'); if (s) s.textContent = t; },
+    pr: v => { const p = li && li.querySelector('progress'); if (!p) return; p.hidden = v == null; if (v != null) { if (v < 0) p.removeAttribute('value'); else p.value = Math.min(1, v); } },
+    btn: on => { const b = li && li.querySelector('.run'); if (b) b.disabled = !on; }
+  };
+}
+function cvQueue(c) {
+  if (c.busy) return;
+  c.busy = true;
+  const u = cui(c); u.btn(false); u.st('排隊中…'); u.pr(-1);
+  cvChain = cvChain.then(async () => {
+    const t0 = Date.now();
+    try {
+      u.st('轉檔中…');
+      const res = await cvRun(c, cget(c), p => cui(c).pr(p), t => cui(c).st(t));
+      cui(c).st('下載中…');
+      await cvOut(res, cbase(c.file));
+      cui(c).st(`完成（${Math.max(1, Math.round((Date.now() - t0) / 1000))} 秒）✓`);
+    } catch (e) {
+      console.error(e);
+      cui(c).st('沒有成功：' + (e && e.message || e));
+    } finally {
+      c.busy = false; cui(c).pr(null); cui(c).btn(true);
+    }
+  });
+}
+// 結果：[{name, data}]，多個檔案就打包成 ZIP
+async function cvOut(files, base) {
+  if (files.length === 1) return save(files[0].name, files[0].data);
+  await need('zip');
+  const z = new JSZip();
+  for (const f of files) z.file(f.name, f.data);
+  return save(base + '.zip', await z.generateAsync({type: 'blob'}));
+}
+const cblob = (cv, type, q) => new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('這個瀏覽器不支援輸出這種圖片格式')), type, q));
+const cpng = cv => cblob(cv, 'image/png');
+
+async function cvRun(c, o, prog, stat) {
+  const k = c.kind, to = c.to, f = c.file, base = cbase(f);
+  if (k === 'pdf') return cvPdf(c, o, prog, stat);
+  if (k === 'word') return cvWord(c, o, prog, stat);
+  if (k === 'sheet') return cvSheet(c, o, prog, stat);
+  if (k === 'image') return cvImg(c, o, prog, stat);
+  if (k === 'text') return cvText(c, o, prog, stat);
+  if (k === 'audio' || k === 'video') return cvMedia(c, o, prog, stat);
+  throw new Error('這種檔案還不能轉');
+}
+
+// ---------- PDF ----------
+function cpages(s, n) {
+  s = String(s || '').replace(/\s/g, '').replace(/[，、]/g, ',').replace(/[－—～~]/g, '-');
+  if (!s) return [...Array(n).keys()];
+  const out = [];
+  for (const part of s.split(',').filter(Boolean)) {
+    const m = part.match(/^(\d+)(?:-(\d*))?$/);
+    if (!m) throw new Error(`看不懂頁碼「${part}」，請寫成像 1-3,5 這樣`);
+    const a = +m[1], b = m[2] === undefined ? a : m[2] === '' ? n : +m[2];
+    for (let p = Math.min(a, b); p <= Math.max(a, b); p++) if (p >= 1 && p <= n && !out.includes(p - 1)) out.push(p - 1);
+  }
+  if (!out.length) throw new Error(`這個 PDF 只有 ${n} 頁，選的頁碼都不在裡面`);
+  return out;
+}
+async function cpdfRender(doc, p, dpi) {
+  const pg = await doc.getPage(p + 1), vp = pg.getViewport({scale: dpi / 72});
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  await pg.render({canvasContext: ctx, viewport: vp}).promise;
+  return {cv, w: pg.getViewport({scale: 1}).width, h: pg.getViewport({scale: 1}).height};
+}
+const CJK = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]/;
+// 從 PDF 的一頁抓出文字：同一高度的字接成一行，再把行接成段落
+async function cpdfParas(doc, p) {
+  const pg = await doc.getPage(p + 1), vw = pg.getViewport({scale: 1}).width, tc = await pg.getTextContent();
+  const lines = [];
+  let L = null;
+  for (const it of tc.items) {
+    if (it.str == null) continue;
+    const t = it.transform, h = Math.hypot(t[2], t[3]) || it.height || 10, x = t[4], y = t[5];
+    if (!L || Math.abs(y - L.y) > h * 0.5) { if (L && L.s.trim()) lines.push(L); L = {s: '', x, y, h, r: x, hs: []}; }
+    if (it.str) {
+      const gap = x - L.r;
+      if (L.s && gap > h * 0.25 && !(CJK.test(L.s.slice(-1)) && CJK.test(it.str[0])) && !/\s$/.test(L.s)) L.s += ' ';
+      L.s += it.str; L.r = Math.max(L.r, x + (it.width || 0)); L.x = Math.min(L.x, x); L.hs.push(h);
+    }
+    if (it.hasEOL) { if (L.s.trim()) lines.push(L); L = null; }
+  }
+  if (L && L.s.trim()) lines.push(L);
+  for (const l of lines) { l.hs.sort((a, b) => a - b); l.h = l.hs[l.hs.length >> 1] || l.h; l.w = l.r - l.x; }
+  const maxW = Math.max(1, ...lines.map(l => l.w)), left = Math.min(...lines.map(l => l.x));
+  const paras = [];
+  let P = null, prev = null;
+  for (const l of lines) {
+    const brk = !P || !prev || (prev.y - l.y) > Math.max(prev.h, l.h) * 1.9 || Math.abs(prev.h - l.h) > 1.2 || prev.w < maxW * 0.72 || l.x - left > l.h * 1.5 && prev.x - left < l.h;
+    if (brk) { P = {s: l.s.trim(), h: l.h, center: false, lines: [l]}; paras.push(P); }
+    else { const a = P.s.slice(-1), b = l.s.trim()[0] || ''; P.s += (CJK.test(a) || CJK.test(b) || a === '-' ? '' : ' ') + l.s.trim(); P.lines.push(l); }
+    prev = l;
+  }
+  for (const q of paras) if (q.lines.length === 1) { const l = q.lines[0]; q.center = Math.abs(l.x + l.w / 2 - vw / 2) < vw * 0.04 && l.w < maxW * 0.7; }
+  return paras;
+}
+async function cvPdf(c, o, prog, stat) {
+  const bytes = new Uint8Array(await c.file.arrayBuffer()), base = cbase(c.file);
+  if (c.to === 'pdfPick') {
+    const src = await PDFDocument.load(bytes, {ignoreEncryption: true}), idx = cpages(o.pages, src.getPageCount());
+    const d = await PDFDocument.create();
+    for (const p of await d.copyPages(src, idx)) d.addPage(p);
+    return [{name: base + '（選頁）.pdf', data: await d.save()}];
+  }
+  const doc = await pdfjsLib.getDocument({data: bytes, isEvalSupported: false}).promise, idx = cpages(o.pages, doc.numPages);
+  const dpi = +o.dpi || 150, q = +o.q || 0.9;
+  if (['jpg', 'png', 'webp'].includes(c.to)) {
+    const type = {jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp'}[c.to], out = [];
+    for (const [i, p] of idx.entries()) {
+      stat(`第 ${i + 1} / ${idx.length} 頁`); prog(i / idx.length);
+      const {cv} = await cpdfRender(doc, p, dpi);
+      out.push({name: `${base}_第${p + 1}頁.${c.to}`, data: await cblob(cv, type, q)}); cv.width = 0;
+    }
+    return out;
+  }
+  if (c.to === 'long') {
+    const parts = [];
+    for (const [i, p] of idx.entries()) { stat(`第 ${i + 1} / ${idx.length} 頁`); prog(i / idx.length); parts.push((await cpdfRender(doc, p, dpi)).cv); }
+    const W = Math.max(...parts.map(x => x.width)), H = parts.reduce((a, x) => a + x.height, 0);
+    if (W * H > 260e6 || H > 32000) throw new Error('頁數太多接成一張會太大，請選少一點頁，或把解析度調小');
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    let y = 0; for (const x of parts) { ctx.drawImage(x, (W - x.width) / 2, y); y += x.height; x.width = 0; }
+    return [{name: base + '_長圖.jpg', data: await cblob(cv, 'image/jpeg', q)}];
+  }
+  if (c.to === 'pdfSmall') {
+    const d = await PDFDocument.create();
+    for (const [i, p] of idx.entries()) {
+      stat(`第 ${i + 1} / ${idx.length} 頁`); prog(i / idx.length);
+      const {cv, w, h} = await cpdfRender(doc, p, dpi);
+      const im = await d.embedJpg(new Uint8Array(await (await cblob(cv, 'image/jpeg', q)).arrayBuffer())); cv.width = 0;
+      d.addPage([w, h]).drawImage(im, {x: 0, y: 0, width: w, height: h});
+    }
+    const out = await d.save();
+    stat(`原本 ${csize(bytes.length)} → ${csize(out.length)}`);
+    return [{name: base + '（壓縮）.pdf', data: out}];
+  }
+  if (c.to === 'docxImg') {
+    const pics = [];
+    for (const [i, p] of idx.entries()) {
+      stat(`第 ${i + 1} / ${idx.length} 頁`); prog(i / idx.length);
+      const {cv, w, h} = await cpdfRender(doc, p, dpi);
+      pics.push({data: await cblob(cv, 'image/jpeg', 0.9), w, h}); cv.width = 0;
+    }
+    return [{name: base + '.docx', data: await cdocx({pages: pics.map(x => ({pic: x, w: x.w, h: x.h, zero: true}))})}];
+  }
+  // 文字類：Word（可改字）／TXT／HTML／Markdown
+  const pages = [];
+  let any = false;
+  for (const [i, p] of idx.entries()) {
+    stat(`讀取第 ${i + 1} / ${idx.length} 頁的文字`); prog(i / idx.length);
+    const paras = await cpdfParas(doc, p), pg = await doc.getPage(p + 1), v = pg.getViewport({scale: 1});
+    if (paras.length) any = true;
+    pages.push({paras, w: v.width, h: v.height, p});
+  }
+  if (c.to === 'docx') {
+    // 掃描的頁面沒有文字：放整頁圖片
+    for (const pg of pages) if (!pg.paras.length) { const {cv} = await cpdfRender(doc, pg.p, 150); pg.pic = {data: await cblob(cv, 'image/jpeg', 0.85), w: pg.w, h: pg.h}; cv.width = 0; }
+    if (!any) stat('這個 PDF 是掃描的圖片，沒有文字可以抓，已放成整頁圖片');
+    return [{name: base + '.docx', data: await cdocx({font: o.font, pages: pages.map(pg => pg.pic ? {pic: pg.pic, w: pg.w, h: pg.h, zero: true} : {paras: pg.paras, w: pg.w, h: pg.h})})}];
+  }
+  if (!any) throw new Error('這個 PDF 是掃描的圖片，沒有文字可以抓（可以改轉成 Word（照原樣）或圖片）');
+  const sizes = pages.flatMap(pg => pg.paras.map(q => q.h)).sort((a, b) => a - b), body = sizes[sizes.length >> 1] || 12;
+  if (c.to === 'txt') return [{name: base + '.txt', data: new Blob(['\uFEFF' + pages.map(pg => pg.paras.map(q => q.s).join('\n\n')).join('\n\n\f\n\n')], {type: 'text/plain'})}];
+  const lvl = q => q.h > body * 1.7 ? 1 : q.h > body * 1.3 ? 2 : q.h > body * 1.12 ? 3 : 0;
+  if (c.to === 'md') return [{name: base + '.md', data: new Blob([pages.map(pg => pg.paras.map(q => (lvl(q) ? '#'.repeat(lvl(q)) + ' ' : '') + q.s.replace(/([*_#`])/g, '\\$1')).join('\n\n')).join('\n\n---\n\n')], {type: 'text/markdown'})}];
+  const html = pages.map(pg => pg.paras.map(q => { const l = lvl(q); return l ? `<h${l}>${esc(q.s)}</h${l}>` : `<p${q.center ? ' style="text-align:center"' : ''}>${esc(q.s)}</p>`; }).join('\n')).join('\n<hr>\n');
+  return [{name: base + '.html', data: new Blob([chtml(base, html)], {type: 'text/html'})}];
+}
+const chtml = (title, body, css = '') => `<!DOCTYPE html>\n<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{max-width:860px;margin:2em auto;padding:0 1em;font:16px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 8px}${css}</style></head><body>\n${body}\n</body></html>`;
+
+// 簡單的 Word 檔：每一頁是一節（紙張大小跟原檔一樣），內容是段落、整頁圖片或表格
+async function cdocx({pages, font = 'ming'}) {
+  await need('zip');
+  const zip = new JSZip(), rels = [], F = (FONTS[font] || FONTS.ming).office;
+  let rid = 0;
+  const body = pages.map((pg, i) => {
+    const W = pg.w || 595.3, H = pg.h || 841.9, land = W > H, mg = pg.zero ? 0 : (pg.m != null ? pg.m : 1134);
+    const sect = `<w:sectPr><w:pgSz w:w="${Math.round(W * 20)}" w:h="${Math.round(H * 20)}"${land ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${mg}" w:right="${mg}" w:bottom="${mg}" w:left="${mg}" w:header="${pg.zero ? 0 : 567}" w:footer="${pg.zero ? 0 : 567}" w:gutter="0"/></w:sectPr>`;
+    const sp = '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>';
+    let x = '';
+    if (pg.pic) {
+      const id = 'rId' + (++rid), n = `media/p${rid}.${pg.pic.ext || 'jpeg'}`;
+      zip.file('word/' + n, pg.pic.data);
+      rels.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${n}"/>`);
+      const aw = pg.zero ? W : W - mg / 10, ah = pg.zero ? H - 2 : H - mg / 10;
+      const s = Math.min(aw / pg.pic.w, ah / pg.pic.h), cx = Math.round(pg.pic.w * s * 12700), cy = Math.round(pg.pic.h * s * 12700);
+      x = `<w:p><w:pPr>${sp}<w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${rid}" name="圖片${rid}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${rid}" name="p${rid}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+    } else if (pg.xml) x = pg.xml;
+    else x = (pg.paras || []).map(q => {
+      const hp = Math.max(8, Math.min(144, Math.round((q.h || 12) * 2)));
+      return `<w:p><w:pPr><w:spacing w:before="0" w:after="${q.after != null ? q.after : 120}"/>${q.center ? '<w:jc w:val="center"/>' : '<w:jc w:val="both"/>'}</w:pPr><w:r><w:rPr>${q.b ? '<w:b/>' : ''}<w:sz w:val="${hp}"/><w:szCs w:val="${hp}"/></w:rPr><w:t xml:space="preserve">${esc(q.s)}</w:t></w:r></w:p>`;
+    }).join('') || '<w:p/>';
+    return i < pages.length - 1 ? x + `<w:p><w:pPr>${sp}${sect}</w:pPr></w:p>` : x + sect;
+  }).join('');
+  zip.file('[Content_Types].xml', XHEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
+  zip.file('_rels/.rels', XHEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  rels.push('<Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>');
+  zip.file('word/_rels/document.xml.rels', XHEAD + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels.join('')}</Relationships>`);
+  zip.file('word/styles.xml', XHEAD + `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${F}" w:hAnsi="${F}" w:eastAsia="${F}" w:cs="${F}"/><w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="en-US" w:eastAsia="zh-TW"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="808080"/><w:left w:val="single" w:sz="4" w:space="0" w:color="808080"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="808080"/><w:right w:val="single" w:sz="4" w:space="0" w:color="808080"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="808080"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="808080"/></w:tblBorders></w:tblPr></w:style></w:styles>`);
+  zip.file('word/document.xml', XHEAD + `<w:document ${NSD}><w:body>${body}</w:body></w:document>`);
+  return zip.generateAsync({type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+
+// ---------- 把畫面上的一塊內容切成一頁一頁（在空白列切，不切到字）----------
+async function cfont(box, font) {
+  const Fn = FONTS[font] || FONTS.ming;
+  $('#cstage').style.setProperty('--df', Fn.css);
+  const chars = [...new Set(box.textContent.replace(/\s/g, ''))].join('').slice(0, 4000) || '字';
+  try { await Promise.all(['400', '700'].map(w => document.fonts.load(`${w} 16px "${Fn.web}"`, chars))); } catch (e) {}
+}
+async function cslices(el, maxH, stat) {
+  await need('h2c');
+  const r = el.getBoundingClientRect(), H = r.height, out = [];
+  for (let y = 0; y < H - 1 && out.length < 500;) {
+    stat && stat(`排版第 ${out.length + 1} 頁`);
+    const h = Math.min(maxH, H - y);
+    const cv = await shot(el, r, 0, y, r.width, h);
+    let cut = cv.height;
+    if (y + h < H - 1) { const b = blank(cv, cv.height * 0.5, cv.height - 3); if (b > 0) cut = b; }
+    const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = Math.max(1, cut);
+    c2.getContext('2d').drawImage(cv, 0, 0); cv.width = 0;
+    out.push(c2);
+    y += Math.max(cut / 2, 8);
+  }
+  return {parts: out, w: r.width};
+}
+// 切好的內容放到紙上，做成 PDF（pw、ph、邊界都是 pt）
+async function cpagesPdf(parts, w, pw, ph, m) {
+  const d = await PDFDocument.create(), cw = pw - m.l - m.r, s = cw / w;
+  for (const cv of parts) {
+    const im = await d.embedPng(new Uint8Array(await (await cpng(cv)).arrayBuffer()));
+    const hh = cv.height / 2 * s;
+    d.addPage([pw, ph]).drawImage(im, {x: m.l, y: ph - m.t - hh, width: cw, height: hh});
+  }
+  return d.save();
+}
+// PDF 轉成每頁一張圖
+async function cpdfImgs(bytes, base, type, ext, dpi, q, prog) {
+  const doc = await pdfjsLib.getDocument({data: bytes, isEvalSupported: false}).promise, out = [];
+  for (let p = 0; p < doc.numPages; p++) {
+    prog && prog(p / doc.numPages);
+    const {cv} = await cpdfRender(doc, p, dpi);
+    out.push({name: doc.numPages > 1 ? `${base}_第${p + 1}頁.${ext}` : `${base}.${ext}`, data: await cblob(cv, type, q)}); cv.width = 0;
+  }
+  return out;
+}
+const cbox = () => { const b = document.createElement('div'); $('#cstage').append(b); return b; };
+
+// ---------- Word ----------
+async function cvWord(c, o, prog, stat) {
+  const base = cbase(c.file);
+  await need('zip');
+  const zip = await JSZip.loadAsync(await c.file.arrayBuffer());
+  const xml = await zip.file('word/document.xml')?.async('string');
+  if (!xml) throw new Error('讀不到這個 Word 檔的內容');
+  const x = new DOMParser().parseFromString(xml, 'application/xml');
+  if (['txt', 'md'].includes(c.to)) {
+    const names = {};
+    const sx = await zip.file('word/styles.xml')?.async('string');
+    if (sx) for (const st of new DOMParser().parseFromString(sx, 'application/xml').getElementsByTagNameNS(W_NS, 'style')) {
+      const n = kid(st, 'name'); names[st.getAttributeNS(W_NS, 'styleId')] = n ? n.getAttributeNS(W_NS, 'val') : '';
+    }
+    const ptext = (p, md) => {
+      let s = '';
+      for (const r of p.getElementsByTagNameNS(W_NS, 'r')) {
+        let t = '';
+        for (const e of r.children) t += e.localName === 't' ? e.textContent : e.localName === 'tab' ? '\t' : e.localName === 'br' ? '\n' : '';
+        const b = md && kid(r, 'rPr') && kid(kid(r, 'rPr'), 'b') && t.trim();
+        s += b ? `**${t}**` : t;
+      }
+      return md ? s.replace(/\*\*\*\*/g, '') : s;
+    };
+    const out = [], bd = x.getElementsByTagNameNS(W_NS, 'body')[0];
+    for (const e of bd.children) {
+      if (e.localName === 'p') {
+        const pPr = kid(e, 'pPr'), sid = pPr && kid(pPr, 'pStyle') ? kid(pPr, 'pStyle').getAttributeNS(W_NS, 'val') : '';
+        const nm = (names[sid] || sid || '').toLowerCase(), hm = nm.match(/(?:heading|標題)\s*(\d)/) || (nm === 'title' ? [0, '1'] : null);
+        const t = ptext(e, c.to === 'md');
+        if (c.to === 'md') out.push(hm && t.trim() ? '#'.repeat(+hm[1]) + ' ' + t.replace(/\*\*/g, '') : pPr && kid(pPr, 'numPr') && t.trim() ? '- ' + t : t);
+        else out.push(t);
+      } else if (e.localName === 'tbl') {
+        const rows = [...e.getElementsByTagNameNS(W_NS, 'tr')].map(tr => [...tr.getElementsByTagNameNS(W_NS, 'tc')].map(tc => [...tc.getElementsByTagNameNS(W_NS, 'p')].map(p => ptext(p)).join(' ').trim()));
+        if (c.to === 'md' && rows.length) {
+          const n = Math.max(...rows.map(r => r.length)), cell = s => (s || '').replace(/\|/g, '\\|');
+          out.push(['| ' + rows[0].map(cell).concat(Array(n - rows[0].length).fill('')).join(' | ') + ' |', '|' + ' --- |'.repeat(n), ...rows.slice(1).map(r => '| ' + r.map(cell).concat(Array(n - r.length).fill('')).join(' | ') + ' |')].join('\n'));
+        } else out.push(rows.map(r => r.join('\t')).join('\n'));
+      }
+    }
+    const txt = c.to === 'md' ? out.join('\n\n').replace(/\n{3,}/g, '\n\n') : out.join('\n');
+    return [{name: `${base}.${c.to}`, data: new Blob([c.to === 'txt' ? '\uFEFF' + txt : txt], {type: 'text/plain'})}];
+  }
+  await need('docx'); await need('h2c');
+  const box = cbox();
+  try {
+    stat('讀取 Word 檔');
+    await docx.renderAsync(c.file, box, box, {inWrapper: false, breakPages: true, ignoreWidth: false, ignoreHeight: false, renderHeaders: false, renderFooters: false, useBase64URL: true, experimental: true});
+    for (const st of box.querySelectorAll('style'))
+      st.textContent = st.textContent.replace(/\\f0([0-9a-f]{2})\s?/gi, '•').replace(/[\uf000-\uf0ff]/g, '•');
+    if (c.to === 'html') {
+      const css = [...box.querySelectorAll('style')].map(s => s.textContent).join('\n');
+      const secs = [...box.querySelectorAll('section.docx')].map(s => s.outerHTML).join('\n');
+      return [{name: base + '.html', data: new Blob([`<!DOCTYPE html>\n<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(base)}</title><style>body{background:#eee;margin:0;padding:20px 0}section.docx{margin:0 auto 20px;box-shadow:0 2px 10px #0003;max-width:100%}${css}</style></head><body>${secs}</body></html>`], {type: 'text/html'})}];
+    }
+    await cfont(box, o.font);
+    const d = await PDFDocument.create(), secs = [...box.querySelectorAll('section.docx')];
+    for (const [i, sec] of secs.entries()) {
+      prog(i / secs.length);
+      const cs = getComputedStyle(sec), px = v => parseFloat(v) || 0;
+      const W = sec.getBoundingClientRect().width, Hp = px(cs.minHeight) || W * 297 / 210;
+      const m = {t: px(cs.paddingTop), b: px(cs.paddingBottom), l: px(cs.paddingLeft), r: px(cs.paddingRight)};
+      const st0 = sec.getAttribute('style') || '';
+      sec.style.setProperty('padding', '0', 'important'); sec.style.setProperty('min-height', '0', 'important');
+      sec.style.setProperty('width', (W - m.l - m.r) + 'px', 'important');
+      try {
+        const {parts, w} = await cslices(sec, Hp - m.t - m.b, t => stat(`第 ${i + 1} 節：${t}`));
+        const k = 0.75, src = await PDFDocument.load(await cpagesPdf(parts, w, W * k, Hp * k, {t: m.t * k, b: m.b * k, l: m.l * k, r: m.r * k}));
+        for (const p of await d.copyPages(src, src.getPageIndices())) d.addPage(p);
+      } finally { sec.setAttribute('style', st0); }
+    }
+    const pdf = await d.save();
+    if (c.to === 'pdf') return [{name: base + '.pdf', data: pdf}];
+    stat('轉成圖片');
+    return cpdfImgs(pdf, base, c.to === 'png' ? 'image/png' : 'image/jpeg', c.to, +o.dpi || 150, +o.q || 0.9, prog);
+  } finally { box.remove(); }
+}
+
+// ---------- 試算表 ----------
+async function cvBook(c) {
+  if (c.wb) return c.wb;
+  await need('xlsx');
+  if (/\.(csv|tsv)$/i.test(c.file.name)) {
+    const buf = await c.file.arrayBuffer();
+    let txt;
+    try { txt = new TextDecoder('utf-8', {fatal: true}).decode(buf); } catch (e) { txt = new TextDecoder('big5').decode(buf); }
+    c.wb = XLSX.read(txt.replace(/^\uFEFF/, ''), {type: 'string', FS: /\.tsv$/i.test(c.file.name) ? '\t' : undefined});
+  } else c.wb = XLSX.read(await c.file.arrayBuffer());
+  return c.wb;
+}
+async function cvSheet(c, o, prog, stat) {
+  const wb = await cvBook(c), base = cbase(c.file);
+  const names = o.sheet === 'all' || o.sheet == null ? wb.SheetNames : [wb.SheetNames[+o.sheet]].filter(Boolean);
+  const one = names.length === 1, nm = n => one ? base : `${base}_${n.replace(/[\\/:*?"<>|]/g, '_')}`;
+  if (['xlsx', 'xls', 'ods'].includes(c.to)) {
+    const w2 = XLSX.utils.book_new();
+    for (const n of names) XLSX.utils.book_append_sheet(w2, wb.Sheets[n], n);
+    const data = XLSX.write(w2, {bookType: c.to === 'xls' ? 'biff8' : c.to, type: 'array'});
+    return [{name: `${base}.${c.to}`, data: new Blob([data])}];
+  }
+  if (['csv', 'tsv'].includes(c.to)) {
+    const FS = c.to === 'tsv' ? '\t' : o.sep || ',', bom = o.enc === 'utf8' ? '' : '\uFEFF';
+    return names.map(n => ({name: `${nm(n)}.${c.to === 'tsv' ? 'txt' : 'csv'}`, data: new Blob([bom + XLSX.utils.sheet_to_csv(wb.Sheets[n], {FS})], {type: 'text/csv'})}));
+  }
+  if (c.to === 'json') {
+    const obj = one ? XLSX.utils.sheet_to_json(wb.Sheets[names[0]], {defval: ''}) : Object.fromEntries(names.map(n => [n, XLSX.utils.sheet_to_json(wb.Sheets[n], {defval: ''})]));
+    return [{name: base + '.json', data: new Blob([JSON.stringify(obj, null, 2)], {type: 'application/json'})}];
+  }
+  const tables = names.map(n => { const t = new DOMParser().parseFromString(XLSX.utils.sheet_to_html(wb.Sheets[n]), 'text/html').querySelector('table'); t && t.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); return [n, t]; }).filter(x => x[1]);
+  if (c.to === 'html') return [{name: base + '.html', data: new Blob([chtml(base, tables.map(([n, t]) => `${one ? '' : `<h2>${esc(n)}</h2>`}${t.outerHTML}`).join('\n'))], {type: 'text/html'})}];
+  if (c.to === 'docx') {
+    const land = o.orient === 'landscape';
+    return [{name: base + '.docx', data: await cdocx({font: o.font, pages: tables.map(([n, t]) => ({w: land ? 841.9 : 595.3, h: land ? 595.3 : 841.9, m: 1134,
+      xml: (one ? '' : `<w:p><w:pPr><w:spacing w:after="120"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${esc(n)}</w:t></w:r></w:p>`) + tableXml(t, {fsB: '', tdir: ''}).xml + '<w:p/>'}))})}];
+  }
+  // PDF／圖片：照畫面排出表格
+  const box = cbox();
+  try {
+    const out = [];
+    for (const [i, [n, t]] of tables.entries()) {
+      prog(i / tables.length);
+      const el = document.createElement('div'); el.className = 'xl'; el.append(t); box.append(el);
+      await cfont(box, o.font);
+      if (c.to === 'pdf') {
+        let [pw, ph] = PAPERS[o.paper || 'A4'].map(v => v * MM);
+        const r = el.getBoundingClientRect(), mm = (+o.margin || 0) * MM;
+        const land = o.orient === 'landscape' || o.orient !== 'portrait' && r.width > r.height * 1.1 && r.width > 700;
+        if (land) [pw, ph] = [ph, pw];
+        const cw = pw - 2 * mm, maxH = (ph - 2 * mm) * r.width / cw;
+        const {parts, w} = await cslices(el, maxH, stat);
+        out.push({name: nm(n) + '.pdf', data: await cpagesPdf(parts, w, pw, ph, {t: mm, b: mm, l: mm, r: mm})});
+      } else {
+        await need('h2c');
+        const r = el.getBoundingClientRect();
+        if (r.width * r.height * 4 > 200e6) throw new Error('表格太大，存成圖片會超過瀏覽器的上限，請改轉 PDF');
+        const cv = await shot(el, r, 0, 0, r.width, r.height);
+        out.push({name: `${nm(n)}.${c.to}`, data: await cblob(cv, c.to === 'png' ? 'image/png' : 'image/jpeg', +o.q || 0.9)}); cv.width = 0;
+      }
+      el.remove();
+    }
+    if (c.to === 'pdf' && out.length > 1) {
+      const d = await PDFDocument.create();
+      for (const x of out) { const s = await PDFDocument.load(x.data); for (const p of await d.copyPages(s, s.getPageIndices())) d.addPage(p); }
+      return [{name: base + '.pdf', data: await d.save()}];
+    }
+    return out;
+  } finally { box.remove(); }
+}
+
+// ---------- 圖片 ----------
+async function cimg(file) {
+  try { return await createImageBitmap(file); } catch (e) {}
+  const url = URL.createObjectURL(file);
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    if (!im.naturalWidth) { im.width = 1000; im.height = 1000; }
+    return im;
+  } catch (e) {
+    throw new Error(/\.(heic|heif)$/i.test(file.name) ? '這個瀏覽器讀不了 HEIC 照片，請用 iPhone／Mac 的 Safari 開這個網頁再轉' : '讀不了這張圖片');
+  } finally { setTimeout(() => URL.revokeObjectURL(url), 5000); }
+}
+function cdraw(im, o, bg) {
+  const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+  const tw = +o.w > 0 ? Math.min(+o.w, 16000) : iw, th = Math.round(ih * tw / iw);
+  const r = +o.rot || 0, sw = r % 180;
+  const cv = document.createElement('canvas'); cv.width = sw ? th : tw; cv.height = sw ? tw : th;
+  const ctx = cv.getContext('2d');
+  if (bg) { ctx.fillStyle = bg; ctx.fillRect(0, 0, cv.width, cv.height); }
+  ctx.imageSmoothingQuality = 'high';
+  ctx.translate(cv.width / 2, cv.height / 2); ctx.rotate(r * Math.PI / 180);
+  ctx.scale(o.flip === 'h' ? -1 : 1, o.flip === 'v' ? -1 : 1);
+  ctx.drawImage(im, -tw / 2, -th / 2, tw, th);
+  return cv;
+}
+function cbmp(cv) {
+  const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data, row = (w * 3 + 3) & ~3;
+  const buf = new ArrayBuffer(54 + row * h), v = new DataView(buf), u = new Uint8Array(buf);
+  v.setUint16(0, 0x4d42, true); v.setUint32(2, buf.byteLength, true); v.setUint32(10, 54, true); v.setUint32(14, 40, true);
+  v.setInt32(18, w, true); v.setInt32(22, h, true); v.setUint16(26, 1, true); v.setUint16(28, 24, true); v.setUint32(34, row * h, true);
+  v.setInt32(38, 2835, true); v.setInt32(42, 2835, true);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = ((h - 1 - y) * w + x) * 4, t = 54 + y * row + x * 3; u[t] = d[s + 2]; u[t + 1] = d[s + 1]; u[t + 2] = d[s]; }
+  return new Blob([buf], {type: 'image/bmp'});
+}
+async function cvImg(c, o, prog, stat) {
+  const base = cbase(c.file), im = await cimg(c.file);
+  if (c.to === 'ico') {
+    const S = +o.ico || 256, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, s = Math.min(S / iw, S / ih);
+    const ctx = cv.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, (S - iw * s) / 2, (S - ih * s) / 2, iw * s, ih * s);
+    const png = new Uint8Array(await (await cpng(cv)).arrayBuffer()), buf = new ArrayBuffer(22), v = new DataView(buf);
+    v.setUint16(2, 1, true); v.setUint16(4, 1, true); v.setUint8(6, S % 256); v.setUint8(7, S % 256); v.setUint16(10, 1, true); v.setUint16(12, 32, true);
+    v.setUint32(14, png.length, true); v.setUint32(18, 22, true);
+    return [{name: base + '.ico', data: new Blob([buf, png], {type: 'image/x-icon'})}];
+  }
+  const flat = ['jpg', 'bmp', 'pdf'].includes(c.to) ? (o.bg || '#ffffff') : '';
+  const cv = cdraw(im, o, flat);
+  if (c.to === 'jpg') return [{name: base + '.jpg', data: await cblob(cv, 'image/jpeg', +o.q || 0.9)}];
+  if (c.to === 'png') return [{name: base + '.png', data: await cpng(cv)}];
+  if (c.to === 'webp') return [{name: base + '.webp', data: await cblob(cv, 'image/webp', +o.q || 0.9)}];
+  if (c.to === 'bmp') return [{name: base + '.bmp', data: cbmp(cv)}];
+  if (c.to === 'gif' || c.to === 'tiff') {
+    const ff = await cff(stat), png = new Uint8Array(await (await cpng(cv)).arrayBuffer());
+    await ff.writeFile('/ci.png', png);
+    const args = c.to === 'gif' ? ['-i', '/ci.png', '-vf', 'split[a][b];[a]palettegen=reserve_transparent=1[p];[b][p]paletteuse', '-y', '/co.gif'] : ['-i', '/ci.png', '-compression_algo', 'deflate', '-y', '/co.tiff'];
+    let out;
+    try { if (await ff.exec(args) !== 0) throw 0; out = await ff.readFile('/co.' + c.to); }
+    catch (e) { await cffReset(); throw new Error('轉成 ' + c.to.toUpperCase() + ' 沒有成功'); }
+    await ff.deleteFile('/ci.png'); await ff.deleteFile('/co.' + c.to);
+    return [{name: `${base}.${c.to}`, data: new Blob([out], {type: 'image/' + c.to})}];
+  }
+  const jpg = await cblob(cv, 'image/jpeg', 0.92);
+  if (c.to === 'docx') return [{name: base + '.docx', data: await cdocx({pages: [{pic: {data: jpg, w: cv.width, h: cv.height}, w: 595.3, h: 841.9, m: 1134}]})}];
+  // PDF
+  const d = await PDFDocument.create(), img = await d.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
+  const iw = cv.width * 0.75, ih = cv.height * 0.75, mm = (+o.margin || 0) * MM;
+  let pw, ph;
+  if (o.ipaper === 'img' || !o.ipaper) { pw = iw + 2 * mm; ph = ih + 2 * mm; }
+  else { [pw, ph] = PAPERS[o.ipaper].map(v => v * MM); const land = o.orient === 'landscape' || o.orient !== 'portrait' && iw > ih; if (land !== pw > ph) [pw, ph] = [ph, pw]; }
+  const s = Math.min((pw - 2 * mm) / iw, (ph - 2 * mm) / ih, o.ipaper === 'img' ? 1 : 99);
+  d.addPage([pw, ph]).drawImage(img, {x: (pw - iw * s) / 2, y: (ph - ih * s) / 2, width: iw * s, height: ih * s});
+  return [{name: base + '.pdf', data: await d.save()}];
+}
+
+// ---------- 文字檔 ----------
+async function cvText(c, o, prog, stat) {
+  const base = cbase(c.file), buf = await c.file.arrayBuffer();
+  let txt;
+  try { txt = new TextDecoder('utf-8', {fatal: true}).decode(buf); } catch (e) { txt = new TextDecoder('big5').decode(buf); }
+  txt = txt.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const isHtml = /\.html?$/i.test(c.file.name);
+  const plain = isHtml ? (new DOMParser().parseFromString(txt, 'text/html').body.innerText || new DOMParser().parseFromString(txt, 'text/html').body.textContent || '') : txt;
+  if (c.to === 'txt') return [{name: base + '.txt', data: new Blob(['\uFEFF' + plain], {type: 'text/plain'})}];
+  if (c.to === 'html') return [{name: base + '.html', data: new Blob([isHtml ? txt : chtml(base, plain.split(/\n{2,}/).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('\n'))], {type: 'text/html'})}];
+  const pt = +o.fsz || 12;
+  if (c.to === 'docx') return [{name: base + '.docx', data: await cdocx({font: o.font, pages: [{m: 1134, paras: plain.split('\n').map(s => ({s, h: pt, after: 0}))}]})}];
+  // PDF／圖片
+  const box = cbox();
+  try {
+    let [pw, ph] = PAPERS[o.paper || 'A4'].map(v => v * MM);
+    if (o.orient === 'landscape') [pw, ph] = [ph, pw];
+    const mm = c.to === 'pdf' ? (+o.margin || 0) * MM : 20 * MM, cw = pw - 2 * mm;
+    const el = document.createElement('div');
+    el.style.cssText = `width:${cw / 0.75}px;font-size:${pt / 0.75}px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;color:#000;padding:${c.to === 'pdf' ? 0 : '40px'}`;
+    if (isHtml) el.innerHTML = new DOMParser().parseFromString(txt, 'text/html').body.innerHTML.replace(/<script[\s\S]*?<\/script>/gi, ''), el.style.whiteSpace = 'normal';
+    else el.textContent = plain;
+    box.append(el);
+    await cfont(box, o.font);
+    if (c.to === 'pdf') {
+      const {parts, w} = await cslices(el, (ph - 2 * mm) / 0.75, stat);
+      return [{name: base + '.pdf', data: await cpagesPdf(parts, w, pw, ph, {t: mm, b: mm, l: mm, r: mm})}];
+    }
+    const {parts} = await cslices(el, el.getBoundingClientRect().width * ph / pw, stat), type = c.to === 'png' ? 'image/png' : 'image/jpeg';
+    const out = [];
+    for (const [i, cv] of parts.entries()) out.push({name: parts.length > 1 ? `${base}_第${i + 1}頁.${c.to}` : `${base}.${c.to}`, data: await cblob(cv, type, +o.q || 0.9)});
+    return out;
+  } finally { box.remove(); }
+}
+
+// ---------- 聲音／影片（ffmpeg，在瀏覽器裡執行）----------
+let cffP = null;
+const cffURL = {};
+// 轉檔失敗時程式可能壞掉，丟掉重新開一個（已下載的程式留著，不用再下載）
+async function cffReset() { const p = cffP; cffP = null; try { (await p).terminate(); } catch (e) {} }
+function cff(stat) {
+  if (cffP) return cffP;
+  if (!cffURL.ok) stat && stat('第一次使用：下載轉檔程式（約 30 MB，只需要一次）…');
+  cffP = (async () => {
+    const V = '0.12.10', blobURL = async (u, type) => cffURL[u] || (cffURL[u] = URL.createObjectURL(new Blob([await (await fetch(u)).arrayBuffer()], {type})));
+    if (!window.FFmpegWASM) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@${V}/dist/umd/ffmpeg.js`; s.onload = ok; s.onerror = () => no(new Error('轉檔程式下載失敗，請確認網路後再試')); document.head.append(s); });
+    const ff = new FFmpegWASM.FFmpeg(), B = `https://cdn.jsdelivr.net/npm/@ffmpeg/core@${V}/dist/esm`;
+    await ff.load({classWorkerURL: await blobURL(`https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@${V}/dist/umd/814.ffmpeg.js`, 'text/javascript'),
+      coreURL: await blobURL(B + '/ffmpeg-core.js', 'text/javascript'), wasmURL: await blobURL(B + '/ffmpeg-core.wasm', 'application/wasm')});
+    cffURL.ok = true;
+    return ff;
+  })().catch(e => { cffP = null; throw new Error(e && /fetch|network|Failed/i.test(e.message || '') ? '轉檔程式下載失敗，請確認網路後再試' : (e.message || String(e))); });
+  return cffP;
+}
+const ACODEC = {
+  mp3: o => ['-c:a', 'libmp3lame', '-b:a', o.ab + 'k'], m4a: o => ['-c:a', 'aac', '-b:a', o.ab + 'k'], aac: o => ['-c:a', 'aac', '-b:a', o.ab + 'k', '-f', 'adts'],
+  ogg: o => ['-c:a', 'libvorbis', '-q:a', String({64: 0, 96: 2, 128: 4, 160: 5, 192: 6, 256: 8, 320: 10}[o.ab] ?? 6)], opus: o => ['-c:a', 'libopus', '-b:a', o.ab + 'k'], weba: o => ['-c:a', 'libopus', '-b:a', o.ab + 'k', '-f', 'webm'],
+  wma: o => ['-c:a', 'wmav2', '-b:a', o.ab + 'k'],
+  wav: o => ['-c:a', {16: 'pcm_s16le', 24: 'pcm_s24le', 32: 'pcm_f32le'}[o.bits] || 'pcm_s16le'],
+  aiff: o => ['-c:a', {16: 'pcm_s16be', 24: 'pcm_s24be', 32: 'pcm_s32be'}[o.bits] || 'pcm_s16be'],
+  flac: o => ['-c:a', 'flac', '-sample_fmt', +o.bits > 16 ? 's32' : 's16', ...(+o.bits === 24 ? ['-bits_per_raw_sample', '24'] : [])]
+};
+async function cvMedia(c, o, prog, stat) {
+  const base = cbase(c.file), to = c.to;
+  const ff = await cff(stat);
+  stat('準備中…');
+  const dir = '/m' + c.id, inp = `${dir}/${c.file.name}`, out = `/o${c.id}.${to}`;
+  const logs = [], onlog = ({message}) => { logs.push(message); if (logs.length > 400) logs.shift(); };
+  let D = 0, want = 0;
+  const onprog = ({time}) => { if (want > 0 && time > 0) prog(time / 1e6 / want); };
+  try { await ff.createDir(dir); } catch (e) {}
+  let mounted = false;
+  try { await ff.mount('WORKERFS', {files: [c.file]}, dir); mounted = true; }
+  catch (e) { await ff.writeFile(inp, new Uint8Array(await c.file.arrayBuffer())); }
+  ff.on('log', onlog); ff.on('progress', onprog);
+  let bad = false;
+  try {
+    await ff.exec(['-hide_banner', '-i', inp]);
+    const dm = logs.join('\n').match(/Duration: (\d+):(\d+):([\d.]+)/);
+    D = dm ? +dm[1] * 3600 + +dm[2] * 60 + +dm[3] : 0;
+    const hasV = /Stream #.*Video:/.test(logs.join('\n')) && !/Video: (mjpeg|png).*\(attached pic\)|attached pic/.test(logs.join('\n').split('Video:')[1] || '');
+    const hasA = /Stream #.*Audio:/.test(logs.join('\n'));
+    const ss = ctime(o.ss), te = ctime(o.to), at = ctime(o.at);
+    if ([ss, te, at].some(v => Number.isNaN(v))) throw new Error('時間請寫成像 1:30 或 90 這樣（分:秒 或 秒）');
+    if (ss != null && D && ss >= D) throw new Error(`開始時間超過檔案長度（${Math.floor(D / 60)}:${String(Math.floor(D % 60)).padStart(2, '0')}）`);
+    if (te != null && ss != null && te <= ss) throw new Error('結束時間要比開始時間晚');
+    const sp = +o.speed || 1, len = ((te != null ? Math.min(te, D || te) : D) - (ss || 0)) / sp;
+    want = len;
+    const audioOnly = !!ACODEC[to] && c.kind === 'video' || c.kind === 'audio';
+    const args = ['-hide_banner', '-y'];
+    if (ss) args.push('-ss', String(ss));
+    if (['jpg', 'png'].includes(to)) {
+      if (!hasV) throw new Error('這個檔案沒有畫面');
+      want = 0;
+      args.push('-ss', String(Math.min(at || 0, Math.max(0, D - 0.1))), '-i', inp, '-frames:v', '1');
+      if (o.res) args.push('-vf', `scale=-2:${o.res}`);
+      if (to === 'jpg') args.push('-q:v', '2');
+      args.push(out);
+    } else {
+      args.push('-i', inp);
+      if (te != null) args.push('-t', String(te - (ss || 0)));
+      const af = [];
+      if (sp !== 1) af.push(`atempo=${sp}`);
+      if (+o.vol && +o.vol !== 1) af.push(`volume=${o.vol}`);
+      const fd = +o.fade || 0;
+      if (fd && len > fd * 2) af.push(`afade=t=in:st=0:d=${fd}`, `afade=t=out:st=${(len - fd).toFixed(2)}:d=${fd}`);
+      if (audioOnly || ACODEC[to]) {
+        if (!hasA) throw new Error('這個檔案沒有聲音');
+        args.push('-vn', '-map', '0:a:0');
+        if (o.sr) args.push('-ar', o.sr);
+        if (o.ac) args.push('-ac', o.ac);
+        if (af.length) args.push('-af', af.join(','));
+        args.push(...ACODEC[to](o), out);
+      } else {
+        if (!hasV) throw new Error('這個檔案沒有畫面，只能轉成聲音格式');
+        const vf = [];
+        if (sp !== 1) vf.push(`setpts=PTS/${sp}`);
+        const r = +o.rot || 0;
+        if (r === 90) vf.push('transpose=1'); else if (r === 270) vf.push('transpose=2'); else if (r === 180) vf.push('hflip,vflip');
+        if (to === 'gif') {
+          vf.push(`fps=${o.gfps || 10}`);
+          if (o.gres) vf.push(`scale=-2:${o.gres}:flags=lanczos`);
+          args.push('-filter_complex', `[0:v:0]${vf.join(',')},split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4`, '-loop', o.loop || '0', out);
+        } else {
+          if (o.fps) vf.push(`fps=${o.fps}`);
+          if (o.res) vf.push(`scale=-2:${o.res}`);
+          args.push('-map', '0:v:0');
+          if (!o.mute && hasA) args.push('-map', '0:a:0?');
+          if (vf.length) args.push('-vf', vf.join(','));
+          const crf = +o.crf || 23;
+          if (to === 'webm') args.push('-c:v', 'libvpx', '-crf', String(Math.round(4 + (crf - 18) * 1.6)), '-b:v', '3M', '-deadline', 'realtime', '-cpu-used', '8');
+          else if (to === 'avi') args.push('-c:v', 'mpeg4', '-q:v', String(Math.max(2, Math.round((crf - 14) / 2))));
+          else args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(crf), '-pix_fmt', 'yuv420p');
+          if (o.mute || !hasA) args.push('-an');
+          else {
+            if (af.length) args.push('-af', af.join(','));
+            args.push(...(to === 'webm' ? ['-c:a', 'libvorbis', '-q:a', '5'] : to === 'avi' ? ['-c:a', 'libmp3lame', '-b:a', '192k'] : ['-c:a', 'aac', '-b:a', '160k']));
+          }
+          if (to === 'mp4' || to === 'mov') args.push('-movflags', '+faststart');
+          args.push(out);
+        }
+      }
+    }
+    stat(['jpg', 'png'].includes(to) ? '擷取畫面中…' : '轉檔中…（影片可能要等比較久，請不要關掉網頁）');
+    const rc = await ff.exec(args);
+    let data;
+    try { data = await ff.readFile(out); } catch (e) { data = null; }
+    if (rc !== 0 || !data || !data.length) {
+      bad = true;
+      const why = logs.slice(-6).join(' ').slice(-300);
+      throw new Error(/memory|OOM|Cannot enlarge/i.test(why) ? '檔案太大，這台裝置的記憶體不夠，請先剪短一點或選小一點的畫面' : '轉檔失敗（' + why.trim().slice(-120) + '）');
+    }
+    try { await ff.deleteFile(out); } catch (e) {}
+    const MT = {mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', opus: 'audio/opus', flac: 'audio/flac', aiff: 'audio/aiff', wma: 'audio/x-ms-wma', weba: 'audio/webm',
+      mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mkv: 'video/x-matroska', avi: 'video/x-msvideo', gif: 'image/gif', jpg: 'image/jpeg', png: 'image/png'};
+    return [{name: `${base}.${to}`, data: new Blob([data], {type: MT[to] || ''})}];
+  } catch (e) {
+    bad = true;
+    throw /memory access|RuntimeError|Aborted|^undefined$/i.test(String(e && e.message || e)) ? new Error('轉檔程式出錯了，請再按一次轉檔試試看；一直失敗的話請把設定調簡單一點') : e;
+  } finally {
+    ff.off('log', onlog); ff.off('progress', onprog);
+    if (bad) await cffReset();
+    else {
+      try { if (mounted) await ff.unmount(dir); else await ff.deleteFile(inp); } catch (e) {}
+      try { await ff.deleteDir(dir); } catch (e) {}
+    }
+  }
+}
+
+// ---------- 分頁切換 ----------
+function ctab(cv, push) {
+  $('#tabFmt').setAttribute('aria-selected', String(!cv)); $('#tabCv').setAttribute('aria-selected', String(cv));
+  $('#hFmt').hidden = cv; $('#pgFmt').hidden = cv; $('#hCv').hidden = !cv; $('#pgCv').hidden = !cv; $('#help').hidden = cv;
+  document.title = cv ? '檔案互轉｜文件格式統一' : '文件格式統一';
+  if (push) try { history.replaceState(null, '', cv ? '#convert' : location.pathname + location.search); } catch (e) {}
+}
+$('#tabFmt').addEventListener('click', () => ctab(false, true));
+$('#tabCv').addEventListener('click', () => ctab(true, true));
+$('.tabs').addEventListener('keydown', e => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  const cv = $('#tabCv').getAttribute('aria-selected') !== 'true';
+  ctab(cv, true); (cv ? $('#tabCv') : $('#tabFmt')).focus();
+});
+if (location.hash === '#convert') ctab(true, false);
+$('#cpick').addEventListener('change', e => { cvAdd([...e.target.files]); e.target.value = ''; });
+const cdrop = $('#cdrop');
+['dragenter', 'dragover'].forEach(t => cdrop.addEventListener(t, e => { e.preventDefault(); cdrop.classList.add('on'); }));
+['dragleave', 'drop'].forEach(t => cdrop.addEventListener(t, e => { e.preventDefault(); cdrop.classList.remove('on'); }));
+cdrop.addEventListener('drop', e => { e.stopPropagation(); cvAdd([...e.dataTransfer.files]); });
 }
 </script>
 </body>

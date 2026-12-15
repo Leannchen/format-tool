@@ -188,6 +188,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 </div>
 <label class="chk"><input type="checkbox" id="mlink" checked>四邊一起改</label>
 <label class="chk"><input type="checkbox" id="trim" checked><span>先裁掉原檔的空白邊<br><small style="color:var(--mute)">每份檔案原本的留白不同，裁掉後邊界才會真的一樣</small></span></label>
+<label class="chk"><input type="checkbox" id="align" checked><span>每一頁的線條對齊前一頁<br><small style="color:var(--mute)">同樣大小的頁面用同一個裁切範圍和比例，表格線、標題、文字行疊起來會在同一個位置</small></span></label>
 <label class="f">縮放<select id="fit"><option value="fit">放大或縮小，填滿版面</option><option value="shrink">只縮小，不放大</option><option value="same">所有頁面用同一個比例</option></select></label>
 <label class="chk"><input type="checkbox" id="book"><span>要印成小冊子（頁數補成 4 的倍數）<br><small style="color:var(--mute)">頁數不夠時，會問你空白頁要加在哪裡</small></span></label>
 <label class="chk"><input type="checkbox" id="ro"><span>下載的 Word／Excel 設為唯讀（僅供參考）<br><small style="color:var(--mute)">別人打開時不能直接修改；PDF 本來就不能編輯</small></span></label>
@@ -253,7 +254,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 const $ = s => document.querySelector(s);
 const MM = 72 / 25.4;
 const PAPERS = {A4:[210,297],A3:[297,420],A5:[148,210],B5:[182,257],B4:[257,364],Letter:[215.9,279.4]};
-const IDS = ['paper','orient','font','mt','mb','ml','mr','mlink','trim','fit','valign','fname','ro','book','bpos','bafter','bsheet','fsH1','fsH2','fsB','just','lsp','psp','csp','tdir'];
+const IDS = ['paper','orient','font','mt','mb','ml','mr','mlink','trim','fit','valign','fname','ro','book','bpos','bafter','bsheet','fsH1','fsH2','fsB','just','lsp','psp','csp','tdir','align'];
 const items = [];
 let book = {N: 0, k: 0, at: 0, blanks: []};
 let uid = 0, merged = null, running = false, again = false, timer = 0, dl = null;
@@ -656,7 +657,8 @@ async function flow(it, o) {
         if (!e.last) { const b = blank(cv, cv.height * 0.3, cv.height - 1); if (b > 0) cut = b; }
         y += cut / 2;
         let c = [0, 0, cv.width, cut];
-        if (o.trim) { const f = ink(cv); if (!f) continue; c = [f[0], f[1], f[2], Math.min(f[3], cut)]; }
+        // 線條對齊：保留整個版心寬度和原本的上緣，每頁才會在同一個位置
+        if (o.trim) { const f = ink(cv); if (!f) continue; c = o.align ? [0, 0, cv.width, Math.max(1, Math.min(f[3], cut))] : [f[0], f[1], f[2], Math.min(f[3], cut)]; }
         const img = await crop(cv, c);
         const iw = (c[2] - c[0]) / 2 * 0.75, ih = (c[3] - c[1]) / 2 * 0.75;
         out.push({it, img, png: true, flow: true, grp: true, land, name: part.name, cw: iw, ch: ih, ih, fw, cap: sizeOn(o) ? 1 : 1.8});
@@ -746,7 +748,7 @@ const units = units0;
 
 async function units0(it, o) {
   const trim = o.trim;
-  const key = it.parts ? [trim, !!it.one, o.font, o.fsH1, o.fsH2, o.fsB, o.just, o.lsp, o.psp, o.csp, o.tdir, o.paper, o.orient, o.mt, o.mb, o.ml, o.mr, JSON.stringify(it.ori || {}), JSON.stringify(it.rot || {})].join('|') : String(trim);
+  const key = it.parts ? [trim, !!it.one, !!o.align, o.font, o.fsH1, o.fsH2, o.fsB, o.just, o.lsp, o.psp, o.csp, o.tdir, o.paper, o.orient, o.mt, o.mb, o.ml, o.mr, JSON.stringify(it.ori || {}), JSON.stringify(it.rot || {})].join('|') : String(trim);
   if (it.u && it.u[key]) return it.u[key];
   if (it.parts) return (it.u = {[key]: await flow(it, o)})[key];
   it.u = it.u || {};
@@ -772,7 +774,7 @@ async function units0(it, o) {
         }
       }
       const w = box.r - box.l, h = box.t - box.b;
-      out.push({it, i, box, rot, w, h, cw: rot % 180 ? h : w, ch: rot % 180 ? w : h});
+      out.push({it, i, box, rot, w, h, cw: rot % 180 ? h : w, ch: rot % 180 ? w : h, akey: ['pdf', rot % 180, ...[cb.x, cb.y, cb.width, cb.height].map(Math.round)].join('|')});
     }
   } else {
     const b = it.bmp;
@@ -793,7 +795,7 @@ async function units0(it, o) {
     ctx.drawImage(b, c[0], c[1], cv.width, cv.height, 0, 0, cv.width, cv.height);
     const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92));
     const px = 72 / 150;
-    out.push({it, img: new Uint8Array(await blob.arrayBuffer()), cw: cv.width * px, ch: cv.height * px});
+    out.push({it, img: new Uint8Array(await blob.arrayBuffer()), cw: cv.width * px, ch: cv.height * px, c, akey: `img|${b.width}|${b.height}`});
   }
   return it.u[trim] = out;
 }
@@ -813,6 +815,38 @@ function layout(u, o, ov) {
   return {...P, fit};
 }
 
+// 線條對齊：同樣大小的頁面（同一份或不同份 PDF、同尺寸的掃描圖）裁切範圍取聯集，
+// 每頁就用同一個比例、放在同一個位置，表格線和文字行疊起來會對齊
+async function alignUnits(list) {
+  const groups = {};
+  for (const it of list) for (const u of it.us) if (u.akey) (groups[u.akey] = groups[u.akey] || []).push(u);
+  const fix = new Map();
+  for (const g of Object.values(groups)) {
+    if (g.length < 2) continue;
+    if (g[0].box) {
+      const B = {l: Math.min(...g.map(u => u.box.l)), b: Math.min(...g.map(u => u.box.b)), r: Math.max(...g.map(u => u.box.r)), t: Math.max(...g.map(u => u.box.t))};
+      const w = B.r - B.l, h = B.t - B.b;
+      for (const u of g) fix.set(u, {...u, box: B, w, h, cw: u.rot % 180 ? h : w, ch: u.rot % 180 ? w : h});
+    } else {
+      const C = [Math.min(...g.map(u => u.c[0])), Math.min(...g.map(u => u.c[1])), Math.max(...g.map(u => u.c[2])), Math.max(...g.map(u => u.c[3]))];
+      const key = C.join(',');
+      for (const u of g) {
+        const it = u.it;
+        it.ac = it.ac || {};
+        if (!it.ac[key]) {
+          const b = it.bmp, cv = document.createElement('canvas');
+          cv.width = C[2] - C[0]; cv.height = C[3] - C[1];
+          const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+          ctx.drawImage(b, C[0], C[1], cv.width, cv.height, 0, 0, cv.width, cv.height);
+          it.ac[key] = new Uint8Array(await (await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92))).arrayBuffer());
+        }
+        fix.set(u, {...u, img: it.ac[key], c: C, cw: cv0(C[2] - C[0]), ch: cv0(C[3] - C[1])});
+      }
+    }
+  }
+  for (const it of list) it.us = it.us.map(u => fix.get(u) || u);
+}
+const cv0 = px => px * 72 / 150;
 async function build() {
   if (running) { again = true; return; }
   running = true; again = false;
@@ -831,6 +865,7 @@ async function build() {
       }
     }
     if (!all.length) { merged = null; render(o); return; }
+    if (o.align && o.trim) await alignUnits(items.filter(it => !it.err && it.us));
     // 內容旋轉：用轉過之後的寬高來排版
     for (const it of items.filter(it => !it.err && it.us)) {
       it.ue = it.us.map((u, k) => rotU(u, (it.rot || {})[k] || 0));

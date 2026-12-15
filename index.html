@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>文件格式統一</title>
-<meta name="claude:search" content="把 PDF、Word、Excel 和圖片丟進來，每一頁都重新排到同一種紙張、同樣的邊界，手機和電腦結果一致的線上工具。可選新細明體、標楷體或黑體，先裁掉原檔空白再縮放，Word、Excel 可勾「照原檔分頁」讓每頁內容不跨頁，可補空白頁並排成小冊子印刷順序，每一頁也能單獨選直式或橫式，最後下載合併 PDF、合併 Word，或改好版面的可編輯 Word／Excel。第一次開啟有聚光燈式的使用教學。米黃色頂欄配白色紙張預覽。">
+<meta name="claude:search" content="把 PDF、Word、Excel 和圖片丟進來，每一頁都重新排到同一種紙張、同樣的邊界，手機和電腦結果一致的線上工具。可選新細明體、標楷體或黑體，可設定大標、中標、內文字級，先裁掉原檔空白再縮放，Word、Excel 可勾「照原檔分頁」讓每頁內容不跨頁，可補空白頁並排成小冊子印刷順序，每一頁也能單獨選直式或橫式，最後下載合併 PDF、合併 Word，或改好版面的可編輯 Word／Excel。第一次開啟有聚光燈式的使用教學。米黃色頂欄配白色紙張預覽。">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -33,6 +33,10 @@ label.f{display:block;margin-bottom:14px;font-weight:600;font-size:15px}
 select,input[type=number],input[type=text]{display:block;width:100%;margin-top:5px;font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .m4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-bottom:8px}
 .m4 label{font-size:14px;font-weight:600}
+.m3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;margin-bottom:4px}
+.m3 label{font-size:14px;font-weight:600}
+.m3 select{width:100%}
+.hint{font-size:13px;color:var(--mute);margin:0 0 14px}
 .chk{display:flex;gap:10px;align-items:flex-start;min-height:44px;font-size:15px;margin-bottom:8px;cursor:pointer}
 .chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--org);flex:none}
 .note{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--mute);margin-top:10px}
@@ -115,6 +119,13 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 <label class="f">紙張<select id="paper"><option value="A4">A4（210 × 297 mm）</option><option value="A3">A3（297 × 420 mm）</option><option value="A5">A5（148 × 210 mm）</option><option value="B5">B5（182 × 257 mm）</option><option value="B4">B4（257 × 364 mm）</option><option value="Letter">Letter（216 × 279 mm）</option></select></label>
 <label class="f">方向<select id="orient"><option value="auto">依每頁內容自動</option><option value="portrait">全部直式</option><option value="landscape">全部橫式</option></select></label>
 <label class="f">字型（Word、Excel 檔）<select id="font"><option value="ming">新細明體</option><option value="kai">標楷體</option><option value="hei">黑體</option></select></label>
+<div class="f" style="font-weight:600;font-size:15px;margin-bottom:6px">字的大小（Word、Excel 檔，印出來的大小）</div>
+<div class="m3" id="fsz">
+<label>大標<select id="fsH1"><option value="">照原檔</option><option value="16">16 pt</option><option value="18">18 pt</option><option value="20">20 pt</option><option value="22">22 pt</option><option value="24">24 pt</option><option value="26">26 pt</option><option value="28">28 pt</option><option value="32">32 pt</option></select></label>
+<label>中標<select id="fsH2"><option value="">照原檔</option><option value="12">12 pt</option><option value="13">13 pt</option><option value="14">14 pt</option><option value="15">15 pt</option><option value="16">16 pt</option><option value="18">18 pt</option><option value="20">20 pt</option></select></label>
+<label>內文<select id="fsB"><option value="">照原檔</option><option value="10">10 pt</option><option value="10.5">10.5 pt</option><option value="11">11 pt</option><option value="12">12 pt</option><option value="13">13 pt</option><option value="14">14 pt</option><option value="16">16 pt</option></select></label>
+</div>
+<p class="hint">程式會依原檔字的大小，自動分出大標、中標、內文。選「照原檔」就不改。</p>
 <div class="f" style="font-weight:600;font-size:15px;margin-bottom:6px">邊界（mm）</div>
 <div class="m4">
 <label>上<input type="number" id="mt" min="0" max="80" step="1" value="20"></label>
@@ -171,7 +182,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 const $ = s => document.querySelector(s);
 const MM = 72 / 25.4;
 const PAPERS = {A4:[210,297],A3:[297,420],A5:[148,210],B5:[182,257],B4:[257,364],Letter:[215.9,279.4]};
-const IDS = ['paper','orient','font','mt','mb','ml','mr','mlink','trim','fit','valign','fname','ro','book','bpos','bafter','bsheet'];
+const IDS = ['paper','orient','font','mt','mb','ml','mr','mlink','trim','fit','valign','fname','ro','book','bpos','bafter','bsheet','fsH1','fsH2','fsB'];
 const items = [];
 let book = {N: 0, k: 0, at: 0, blanks: []};
 let uid = 0, merged = null, running = false, again = false, timer = 0, dl = null;
@@ -251,7 +262,14 @@ async function load(it) {
       for (const el of box.querySelectorAll('section.docx')) it.parts.push({el, name: ''});
     } else {
       await need('xlsx');
-      const wb = XLSX.read(await it.file.arrayBuffer());
+      // CSV 沒有記錄編碼：先當 UTF-8 讀，不對再用 Big5（台灣 Excel 存的 CSV 常是 Big5）
+      let wb;
+      if (/\.csv$/i.test(it.file.name)) {
+        const buf = await it.file.arrayBuffer();
+        let txt;
+        try { txt = new TextDecoder('utf-8', {fatal: true}).decode(buf); } catch (e) { txt = new TextDecoder('big5').decode(buf); }
+        wb = XLSX.read(txt.replace(/^\uFEFF/, ''), {type: 'string'});
+      } else wb = XLSX.read(await it.file.arrayBuffer());
       for (const name of wb.SheetNames) {
         const ws = wb.Sheets[name];
         if (!ws || !ws['!ref']) continue;
@@ -287,43 +305,160 @@ function measure(it, part, o) {
   return {el, r, pl, pt, cw, end0, land, pb: r.height - end0, pagePx};
 }
 
+// 字的大小：先依原檔字級把每段分成大標(1)、中標(2)、內文(0)，再換算成印出來的 pt
+function sizeInit(el, xl) {
+  if (el.dataset.fsInit) return;
+  el.dataset.fsInit = '1';
+  const ps = [...el.querySelectorAll(xl ? 'td,th' : 'p,li,h1,h2,h3,h4,h5,h6')]
+    .filter(p => p.textContent.trim() && !p.querySelector('p,li,h1,h2,h3,h4,h5,h6'));
+  const w = {};
+  for (const p of ps) {
+    let sz = 0;
+    for (const e of [p, ...p.querySelectorAll('*')]) {
+      const cs = getComputedStyle(e), fs = parseFloat(cs.fontSize) || 0;
+      e.dataset.fs0 = fs; e.dataset.lh0 = cs.lineHeight === 'normal' ? '' : parseFloat(cs.lineHeight) || '';
+      if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) sz = Math.max(sz, fs);
+    }
+    p.dataset.sz = sz || parseFloat(p.dataset.fs0) || 16;
+    const k = Math.round(p.dataset.sz * 2) / 2;
+    w[k] = (w[k] || 0) + p.textContent.trim().length;
+  }
+  const body = +Object.entries(w).sort((x, y) => y[1] - x[1])[0]?.[0] || 16;
+  for (const p of ps) {
+    const c = p.className + ' ' + p.tagName, sz = +p.dataset.sz;
+    p.dataset.tier = /title|heading-?1\b|\bH1\b/i.test(c) || sz >= body * 1.4 ? 1
+      : /heading-?[2-6]|\bH[2-6]\b/i.test(c) || sz >= body * 1.1 ? 2 : 0;
+    p.classList.add('fsp');
+  }
+}
+// 把選的字級套上去；s0 是這份檔案印出來的縮放比例，用來換算成實際 pt
+function sizeApply(el, o, s0) {
+  const t = [o.fsB, o.fsH1, o.fsH2].map(v => parseFloat(v) || 0);
+  if (!t.some(Boolean) && !el.dataset.fsOn) return false;
+  el.dataset.fsOn = '1';
+  for (const p of el.querySelectorAll('.fsp')) {
+    const want = t[+p.dataset.tier], f = want ? want / (0.75 * s0) / +p.dataset.sz : 1;
+    for (const e of [p, ...p.querySelectorAll('*')]) {
+      if (!e.dataset.fs0) continue;
+      e.style.setProperty('font-size', e.dataset.fs0 * f + 'px', 'important');
+      if (e.dataset.lh0) e.style.setProperty('line-height', e.dataset.lh0 * f + 'px', 'important');
+    }
+  }
+  return true;
+}
+// 可以切的位置：段落、表格列的底部，以及每一行字的底部；切點不能落在任何一行字或圖片中間
+function cutter(el, r) {
+  const spans = [], marks = [];
+  for (const e of el.querySelectorAll('p,li,td,th,h1,h2,h3,h4,h5,h6')) {
+    const rg = document.createRange(); rg.selectNodeContents(e);
+    for (const q of rg.getClientRects()) if (q.height > 0) { spans.push([q.top - r.top, q.bottom - r.top]); marks.push(q.bottom - r.top); }
+  }
+  for (const e of el.querySelectorAll('img,svg,canvas')) { const q = e.getBoundingClientRect(); if (q.height > 0) spans.push([q.top - r.top, q.bottom - r.top]); }
+  for (const e of el.querySelectorAll('p,tr,li,table,h1,h2,h3,h4,h5,h6,img')) marks.push(e.getBoundingClientRect().bottom - r.top);
+  const cands = [...new Set(marks.map(v => Math.round(v * 2) / 2))].sort((a, b) => b - a);
+  const safe = c => !spans.some(([a, b]) => a < c - 0.5 && b > c + 0.5);
+  // 在 (lo, hi] 之間找最低的安全切點
+  return (lo, hi) => { for (const c of cands) { if (c > hi) continue; if (c <= lo) break; if (safe(c)) return c; } return 0; };
+}
+// 在拍好的圖上找「整列空白」的位置（兩行字之間），從 hi 往上找到 lo，找不到回傳 -1。
+// 表格的直線框（幾乎整張圖都有的直線）不算，才能切在表格的兩列之間
+function blank(cv, lo, hi) {
+  const w = cv.width, h = cv.height, d = cv.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, w, h).data;
+  const dark = new Uint8Array(w * h), col = new Uint32Array(w);
+  for (let i = 0, j = 0; j < w * h; i += 4, j++) if (d[i] < 225 || d[i + 1] < 225 || d[i + 2] < 225) { dark[j] = 1; col[j % w]++; }
+  const ok = y => { for (let x = 0, o = y * w; x < w; x++) if (dark[o + x] && col[x] < h * 0.9) return false; return true; };
+  lo = Math.max(1, Math.floor(lo)); hi = Math.min(h - 2, Math.floor(hi));
+  for (let y = hi; y >= lo; y--) if (ok(y) && ok(y - 1) && ok(y + 1)) return y;
+  return -1;
+}
+async function shot(el, r, x, y, w, h, k = 2) {
+  return html2canvas(el, {scale: k, backgroundColor: '#ffffff', logging: false, x, y, width: w, height: h,
+    windowWidth: Math.max(innerWidth, Math.ceil(r.width) + 40)});
+}
+async function crop(cv, c) {
+  const c2 = document.createElement('canvas');
+  c2.width = Math.max(1, c[2] - c[0]); c2.height = Math.max(1, c[3] - c[1]);
+  c2.getContext('2d').drawImage(cv, c[0], c[1], c2.width, c2.height, 0, 0, c2.width, c2.height);
+  cv.width = cv.height = 0;
+  const blob = await new Promise(res => c2.toBlob(res, 'image/png'));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+// 內容實際的右邊界（有些表格或圖片會超出原檔版心，要一起拍進來才不會切到）
+function inkRight(el, r, pl) {
+  let m = 0;
+  for (const e of el.querySelectorAll('table,img,p,li')) m = Math.max(m, e.getBoundingClientRect().right - r.left);
+  return m - pl;
+}
+
 async function flow(it, o) {
   if (it.one && it.kind === 'xlsx') return whole(it, o);
   const out = [];
   await fonts(it.box, o);
   for (const part of it.parts) {
-    const {el, r, pl, pt, pb, cw, end0, land, pagePx} = measure(it, part, o);
-    // 照原檔分頁：每次切原檔一頁的內容高度，這一頁的內容完整放進新的一頁
-    const orig = it.one && pagePx > 0 ? pagePx - pt - pb : 0;
-    const cuts = [...el.querySelectorAll('p,tr,li,img,table,h1,h2,h3,h4,h5,h6')]
-      .map(e => e.getBoundingClientRect().bottom - r.top).sort((a, b) => a - b);
+    let g = measure(it, part, o);
+    // 照原檔分頁：先在原本的排版找出每一頁的結尾，記住是哪個段落，改字級後再找回來
+    const orig = it.one && g.pagePx > 0 ? g.pagePx - g.pt - g.pb : 0;
+    const ends = [];
+    if (orig) {
+      const pick = cutter(g.el, g.r), blocks = [...g.el.querySelectorAll('p,tr,li,table,h1,h2,h3,h4,h5,h6,img')];
+      for (let y = g.pt; y < g.end0 - 1;) {
+        let end = Math.min(y + orig, g.end0);
+        if (end < g.end0) end = pick(y + orig * 0.3, end) || end;
+        const hit = end >= g.end0 ? null : blocks.find(b => Math.abs(b.getBoundingClientRect().bottom - g.r.top - end) < 1);
+        ends.push(hit ? {el: hit} : end >= g.end0 ? {last: true} : {y: (end - g.pt) / (g.end0 - g.pt)});
+        y = end;
+      }
+    }
+    sizeInit(g.el, it.kind === 'xlsx');
+    const L0 = paper(o, o.orient === 'auto' ? g.land : o.orient === 'landscape');
+    if (sizeApply(g.el, o, L0.bw / (g.cw * 0.75))) g = measure(it, part, o);
+    const {el, r, pl, pt, cw, end0, land} = g;
+    const pick = cutter(el, r);
+    const W = Math.max(cw, Math.min(inkRight(el, r, pl), cw * 1.5));
+    const fw = W * 0.75;
+    if (orig) {
+      // 每一段原檔頁面：裁掉留白，整頁放進一頁（看起來小會放大，太大會縮小，不會切字）
+      let y = pt;
+      for (const e of ends) {
+        let end = e.last ? end0 : e.el ? e.el.getBoundingClientRect().bottom - r.top : pt + e.y * (end0 - pt);
+        if (e.y != null) end = pick(y, end + 1) || end;
+        end = Math.min(Math.max(end, y + 1), end0);
+        $('#stat').textContent = `處理中：${it.file.name}（第 ${out.length + 1} 頁）`;
+        const cv = await shot(el, r, pl, y, W, end - y);
+        // 圖上若最後一行被切到，就往上退到兩行字之間
+        let cut = cv.height;
+        if (!e.last) { const b = blank(cv, cv.height * 0.3, cv.height - 1); if (b > 0) cut = b; }
+        y += cut / 2;
+        let c = [0, 0, cv.width, cut];
+        if (o.trim) { const f = ink(cv); if (!f) continue; c = [f[0], f[1], f[2], Math.min(f[3], cut)]; }
+        const img = await crop(cv, c);
+        const iw = (c[2] - c[0]) / 2 * 0.75, ih = (c[3] - c[1]) / 2 * 0.75;
+        out.push({it, img, png: true, flow: true, grp: true, land, name: part.name, cw: iw, ch: ih, ih, fw, cap: sizeOn(o) ? 1 : 1.8});
+      }
+      continue;
+    }
     for (let y = pt; y < end0 - 1;) {
-      // 這一頁若單獨指定了方向，就用那個方向的版面比例來切
       const mode = (it.ori || {})[out.length] || o.orient;
       const L = paper(o, mode === 'auto' ? land : mode === 'landscape');
-      const step = orig || cw * L.bh / L.bw;
-      let end = Math.min(y + step, end0);
-      if (end < end0) { const c = cuts.filter(b => b > y + step * 0.5 && b <= end); if (c.length) end = c[c.length - 1]; }
+      const step = W * L.bh / L.bw;
+      const last = y + step >= end0;
       $('#stat').textContent = `處理中：${it.file.name}（第 ${out.length + 1} 頁）`;
-      const cv = await html2canvas(el, {scale: 2, backgroundColor: '#ffffff', logging: false,
-        x: pl, y, width: cw, height: end - y,
-        windowWidth: Math.max(innerWidth, Math.ceil(r.width) + 40)});
-      y = end;
-      let top = 0, bot = cv.height;
-      if (o.trim) { const f = ink(cv); if (!f) continue; if (!orig) { top = f[1]; bot = f[3]; } }
-      const c2 = document.createElement('canvas');
-      c2.width = cv.width; c2.height = Math.max(1, bot - top);
-      c2.getContext('2d').drawImage(cv, 0, top, cv.width, c2.height, 0, 0, cv.width, c2.height);
-      const blob = await new Promise(res => c2.toBlob(res, 'image/png'));
-      const ih = c2.height / 2 * 0.75;
-      // 照原檔分頁時，每頁都以「原檔整頁高」計算縮放，字的大小才會每頁一致
-      out.push({it, img: new Uint8Array(await blob.arrayBuffer()), png: true, flow: true, land, name: part.name,
-        cw: cw * 0.75, ch: orig ? Math.max(ih, orig * 0.75) : ih, ih});
+      const cv = await shot(el, r, pl, y, W, Math.min(step, end0 - y));
+      // 切在圖上兩行字之間，不會切到字
+      let cut = cv.height;
+      if (!last) { const b = blank(cv, cv.height * 0.4, cv.height - 1); cut = b > 0 ? b : (blank(cv, 1, cv.height - 1) > 0 ? blank(cv, 1, cv.height - 1) : cv.height); }
+      y += cut / 2;
+      let top = 0, bot = cut;
+      if (o.trim) { const f = ink(cv); if (!f) continue; top = f[1]; bot = Math.min(f[3], cut); if (bot <= top) continue; }
+      const img = await crop(cv, [0, top, cv.width, bot]);
+      const ih = (bot - top) / 2 * 0.75;
+      out.push({it, img, png: true, flow: true, land, name: part.name, cw: fw, ch: ih, ih});
     }
   }
   if (!out.length) throw new Error('empty');
   return out;
 }
+const sizeOn = o => !!(parseFloat(o.fsH1) || parseFloat(o.fsH2) || parseFloat(o.fsB));
 
 async function drawUnit(doc, page, it, u, bx, by, s) {
   if (u.img) {
@@ -345,19 +480,19 @@ async function whole(it, o) {
   await fonts(it.box, o);
   const out = [];
   for (const part of it.parts) {
-    const g = measure(it, part, o), h = g.end0 - g.pt;
-    const k = Math.min(2, Math.sqrt(14e6 / (g.cw * h)));
+    let g = measure(it, part, o);
+    sizeInit(g.el, true);
+    const L0 = paper(o, o.orient === 'auto' ? g.land : o.orient === 'landscape');
+    if (sizeApply(g.el, o, L0.bw / (g.cw * 0.75))) g = measure(it, part, o);
+    const h = g.end0 - g.pt, W = Math.max(g.cw, g.r.width);
+    const k = Math.min(2, Math.sqrt(14e6 / (W * h)));
     $('#stat').textContent = `處理中：${it.file.name}（${part.name || '工作表'}）`;
-    const cv = await html2canvas(g.el, {scale: k, backgroundColor: '#ffffff', logging: false, x: g.pl, y: g.pt, width: g.cw, height: h,
-      windowWidth: Math.max(innerWidth, Math.ceil(g.r.width) + 40)});
-    let top = 0, bot = cv.height;
-    if (o.trim) { const f = ink(cv); if (!f) continue; top = f[1]; bot = f[3]; }
-    const c2 = document.createElement('canvas');
-    c2.width = cv.width; c2.height = Math.max(1, bot - top);
-    c2.getContext('2d').drawImage(cv, 0, top, cv.width, c2.height, 0, 0, cv.width, c2.height);
-    cv.width = cv.height = 0;
-    const blob = await new Promise(res => c2.toBlob(res, 'image/png'));
-    out.push({it, img: new Uint8Array(await blob.arrayBuffer()), png: true, top: true, name: part.name, cw: g.cw * 0.75, ch: c2.height / k * 0.75});
+    const cv = await shot(g.el, g.r, g.pl, g.pt, W, h, k);
+    let c = [0, 0, cv.width, cv.height];
+    if (o.trim) { const f = ink(cv); if (!f) continue; c = f; }
+    const img = await crop(cv, c);
+    out.push({it, img, png: true, top: true, name: part.name, cw: (c[2] - c[0]) / k * 0.75, ch: (c[3] - c[1]) / k * 0.75,
+      fw: g.cw * 0.75, cap: sizeOn(o) ? 1 : 1.8});
   }
   if (!out.length) throw new Error('empty');
   return out;
@@ -367,7 +502,7 @@ const units = units0;
 
 async function units0(it, o) {
   const trim = o.trim;
-  const key = it.parts ? [trim, !!it.one, o.font, o.paper, o.orient, o.mt, o.mb, o.ml, o.mr, JSON.stringify(it.ori || {})].join('|') : String(trim);
+  const key = it.parts ? [trim, !!it.one, o.font, o.fsH1, o.fsH2, o.fsB, o.paper, o.orient, o.mt, o.mb, o.ml, o.mr, JSON.stringify(it.ori || {})].join('|') : String(trim);
   if (it.u && it.u[key]) return it.u[key];
   if (it.parts) return (it.u = {[key]: await flow(it, o)})[key];
   it.u = it.u || {};
@@ -428,7 +563,10 @@ function layout(u, o, ov) {
   const mode = ov || o.orient;
   const land = mode === 'landscape' || (mode === 'auto' && (u.flow ? u.land : u.cw > u.ch * 1.02));
   const P = paper(o, land);
-  return {...P, fit: Math.min(P.bw / u.cw, P.bh / u.ch)};
+  let fit = Math.min(P.bw / u.cw, P.bh / u.ch);
+  // 自動放大有上限：最多放到原本字級的 cap 倍，避免只有幾行字的頁面字變得太大
+  if (u.fw && u.cap) fit = Math.min(fit, P.bw / u.fw * u.cap);
+  return {...P, fit};
 }
 
 async function build() {
@@ -451,6 +589,11 @@ async function build() {
     if (!all.length) { merged = null; render(o); return; }
     for (const it of items.filter(it => !it.err && it.us)) it.us.forEach((u, k) => { u.L = layout(u, o, (it.ori || {})[k]); });
     const same = Math.min(...all.map(u => u.L.fit));
+    // 照原檔分頁的 Word：同一份檔案每頁用同一個比例，字的大小才會一致
+    for (const it of items.filter(it => !it.err && it.us)) {
+      const g = it.us.filter(u => u.grp);
+      if (g.length > 1) { const f = Math.min(...g.map(u => u.L.fit)); g.forEach(u => { u.L.fit = f; }); }
+    }
     const m = await PDFDocument.create();
     for (const it of items.filter(it => !it.err)) {
       const doc = await PDFDocument.create();
@@ -858,10 +1001,11 @@ const STEPS = [
   ['#drop', '放入檔案', '把要整理的 PDF、Word、Excel 或照片拖到這裡。手機上點一下，就能從「檔案」或「相簿」選，一次可以選很多個。'],
   ['#paper', '選紙張和方向', '選好要印的紙張大小。方向用「依每頁內容自動」時，寬的頁面會自動排成橫式。'],
   ['#font', '選字型', 'Word 和 Excel 檔可以選新細明體、標楷體或黑體。iPhone、Android、電腦排出來都一樣。'],
+  ['#fsz', '字的大小', '可以分別設定大標、中標、內文印出來是幾 pt。程式會照原檔字的大小自動分辨哪些是標題。選「照原檔」就不改。只對 Word、Excel 有效，PDF 和照片的字是固定的。'],
   ['.m4', '設定邊界', '填上、下、左、右要留多少空白（公釐）。勾「四邊一起改」時，改一格四邊都會跟著變。'],
   ['#book', '印成小冊子', '要印成對摺的小冊子時勾這個。頁數不是 4 的倍數時，會問你空白頁要加在哪裡；還可以下載「小冊子 PDF」，頁面已照印刷順序排好，雙面印出來對摺就完成。'],
   ['#trim', '裁掉原本的空白', '每份檔案原本的留白都不一樣。勾著這個，會先裁掉原本的空白，再照你的邊界重新排，邊界才會真的一樣。'],
-  ['#out', '檔案清單與預覽', '加入的檔案會列在這裡，每一頁排好的樣子顯示在下方，虛線就是邊界。Word、Excel 檔旁邊可以勾「照原檔分頁，不跨頁」：原檔每一頁（Excel 是每個工作表）的內容會完整放在同一頁。每一頁下方也可以單獨選直式或橫式。'],
+  ['#out', '檔案清單與預覽', '加入的檔案會列在這裡，每一頁排好的樣子顯示在下方，虛線就是邊界。Word、Excel 檔旁邊可以勾「照原檔分頁，不跨頁」：原檔每一頁（Excel 是每個工作表）的內容會完整放在同一頁；內容看起來小會自動放大，太多會縮小，不會切到字。每一頁下方也可以單獨選直式或橫式。'],
   ['#bar', '預覽與下載', '按「預覽成品」可以全螢幕看合併後實際的樣子，一頁一頁往下捲。確認沒問題，再下載合併後的 PDF 或 Word。檔案清單裡，每個檔案也能單獨下載；Word、Excel 檔還能下載改好版面、可以繼續編輯的版本。要分享給別人只供參考，請在版面設定勾「設為唯讀」，或直接傳 PDF。'],
   ['#pnote', '列印時', '印的時候請選「實際大小」或「100%」，不要選「符合頁面大小」，印出來才會跟設定一樣。']
 ];

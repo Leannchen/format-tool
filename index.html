@@ -1041,10 +1041,24 @@ async function build() {
     if (o.align && o.trim && o.fit !== 'width') await alignUnits(items.filter(it => !it.err && it.us));
     if (o.fit === 'width') await splitUnits(items.filter(it => !it.err && it.us), o);
     // 內容旋轉：用轉過之後的寬高來排版
+    // 左右對齊＋線條對齊：同一份檔案裡有頁面太高、只能縮小放進紙張時，同樣大小的頁面一起用同一個（最小的）比例，
+    // 每頁放在同一個位置，表格線才會跟前一頁對齊
+    if (o.align && o.fit === 'width') {
+      const tall = it => it.us.some((u, k) => !(it.rot || {})[k] && u.box && (() => { const L = layout(u, o, (it.ori || {})[k]); return L.fit < L.bw / u.cw - 1e-6; })());
+      const live = items.filter(it => !it.err && it.us);
+      // 每份檔案各自對齊（裁切範圍就是自己的表格左右邊），之後再把每頁排成一樣寬
+      if (live.some(tall)) for (const it of live) await alignUnits([it]);
+    }
+    const grp = {};
     for (const it of items.filter(it => !it.err && it.us)) {
       it.ue = it.us.map((u, k) => rotU(u, (it.rot || {})[k] || 0));
       it.ue.forEach((u, k) => { u.L = layout(u, o, (it.ori || {})[k]); });
+      if (o.align && o.fit === 'width') {
+        it.ue.forEach((u, k) => { if (u.akey && u.box && !(it.rot || {})[k]) (grp[u.L.pw + 'x' + u.L.ph] = grp[u.L.pw + 'x' + u.L.ph] || []).push(u); });
+      }
     }
+    // 同樣紙張的頁面都排成一樣寬（取最窄的那一頁），左右兩條線就會在同一個位置
+    for (const g of Object.values(grp)) if (g.some(u => u.L.fit < u.L.bw / u.cw - 1e-6)) { const W = Math.min(...g.map(u => u.L.fit * u.cw)); g.forEach(u => { u.L = {...u.L, fit: W / u.cw}; }); }
     const same = Math.min(...items.filter(it => !it.err && it.ue).flatMap(it => it.ue).map(u => u.L.fit));
     // 照原檔分頁的 Word：同一份檔案每頁用同一個比例，字的大小才會一致
     for (const it of items.filter(it => !it.err && it.us)) {

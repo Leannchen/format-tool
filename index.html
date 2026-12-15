@@ -52,6 +52,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #list .one{display:flex;align-items:center;gap:6px;min-height:40px;font-size:14px;font-weight:600;cursor:pointer;flex:none}
 #list .one input{width:20px;height:20px;accent-color:var(--org)}
 #list .err{color:var(--org);font-size:14px;flex-basis:100%}
+#viewer{position:fixed;inset:0;z-index:60;background:#262320;display:flex;flex-direction:column}
+#viewer[hidden]{display:none}
+#vbar{display:flex;gap:10px;align-items:center;padding:10px 16px;background:#3a2e1a;color:#fff3dc}
+#vbar b{flex:1;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vbar button{background:#f3e6c4;color:#3a2e1a;border:0}
+#vpages{flex:1;overflow:auto;padding:24px 12px 60px;display:flex;flex-direction:column;align-items:center;gap:8px;-webkit-overflow-scrolling:touch}
+#vpages canvas{background:#fff;box-shadow:0 4px 18px #0009;max-width:100%;height:auto;display:block}
+#vpages .pn{color:#c9bfae;font-size:13px;margin:4px 0 18px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px}
 .ori{display:flex;margin-top:6px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .ori button{flex:1;min-height:40px;padding:4px 2px;font-size:13px;border:0;border-radius:0;font-weight:600}
@@ -127,7 +135,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 
 <section id="out">
 <h2>結果</h2>
-<div id="bar"><span id="stat">還沒有檔案</span><button class="go" id="dlAll" disabled>下載合併 PDF</button><button id="dlWord" disabled>下載合併 Word</button></div>
+<div id="bar"><span id="stat">還沒有檔案</span><button id="vAll" type="button" disabled>預覽成品</button><button class="go" id="dlAll" disabled>下載合併 PDF</button><button id="dlWord" disabled>下載合併 Word</button></div>
 <p id="msg"></p>
 <div id="bookbar" class="book" hidden>
 <p id="bookq"></p>
@@ -136,13 +144,14 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 <label class="f" id="bcustom">加在第幾頁後面<input type="number" id="bafter" min="0" step="1" value="1" inputmode="numeric"></label>
 </div>
 <label class="f">小冊子用紙<select id="bsheet"><option value="same">同一種紙，兩頁縮小並排（A4 紙印成 A5 小冊子）</option><option value="double">大一號的紙，原尺寸並排（A3 紙印成 A4 小冊子）</option></select></label>
-<div id="brow"><button class="go" id="dlBook" type="button" disabled>下載小冊子 PDF</button></div>
+<div id="brow"><button id="vBook" type="button" disabled>預覽小冊子</button> <button class="go" id="dlBook" type="button" disabled>下載小冊子 PDF</button></div>
 <p class="bhow">已照印刷順序排好。用一般列印：雙面、選「短邊翻頁」、比例 100%（不要再選印表機的小冊子功能）。印好整疊對摺，從中間釘起來。</p>
 </div>
 <ul id="list"></ul>
 <div id="grid"><div class="empty">加入檔案後，這裡會顯示每一頁排好的樣子。虛線是邊界。</div></div>
 </section>
 </div></main>
+<div id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vtitle"><div id="vbar"><b id="vtitle">預覽</b><button type="button" id="vclose">關閉預覽</button></div><div id="vpages"></div></div>
 <div id="stage" aria-hidden="true"></div>
 <div id="tour" hidden>
 <div class="spot"></div>
@@ -491,6 +500,7 @@ async function render(o) {
       (it.kind === 'xlsx' && /\.xls[xm]$/i.test(it.file.name) ? `<button data-a="excel" ${dl ? '' : 'disabled'}>Excel</button>` : '')) +
     `<button data-a="rm">移除</button></li>`).join('');
   $('#dlAll').disabled = $('#dlWord').disabled = $('#dlBook').disabled = !(dl && merged);
+  $('#vAll').disabled = $('#vBook').disabled = !merged;
   if (!merged) {
     $('#stat').textContent = '還沒有檔案';
     $('#grid').innerHTML = '<div class="empty">加入檔案後，這裡會顯示每一頁排好的樣子。虛線是邊界。</div>';
@@ -805,6 +815,44 @@ $('#dlWord').addEventListener('click', async () => {
 });
 $('#dlAll').addEventListener('click', () => save(fname() + '.pdf', merged));
 
+// 預覽成品：全螢幕顯示實際輸出的 PDF，每一頁照真實比例
+let vjob = 0;
+async function view(bytes, title) {
+  const job = ++vjob, box = $('#vpages');
+  $('#vtitle').textContent = title; box.innerHTML = '<p class="pn">載入中…</p>';
+  $('#viewer').hidden = false; document.body.style.overflow = 'hidden'; box.scrollTop = 0;
+  const doc = await pdfjsLib.getDocument({data: bytes.slice(), isEvalSupported: false}).promise;
+  const sizes = [];
+  for (let p = 1; p <= doc.numPages; p++) sizes.push((await doc.getPage(p)).getViewport({scale: 1}));
+  if (job !== vjob) return;
+  const k = Math.min((box.clientWidth - 24) / Math.max(...sizes.map(v => v.width)), 1.6);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  box.innerHTML = '';
+  for (let p = 1; p <= doc.numPages; p++) {
+    const v1 = sizes[p - 1], cv = document.createElement('canvas');
+    cv.style.width = Math.round(v1.width * k) + 'px';
+    cv.width = Math.round(v1.width * k * dpr); cv.height = Math.round(v1.height * k * dpr);
+    const n = document.createElement('p'); n.className = 'pn';
+    n.textContent = `第 ${p} 頁／共 ${doc.numPages} 頁　${Math.round(v1.width / MM)} × ${Math.round(v1.height / MM)} mm`;
+    box.append(cv, n);
+  }
+  const cvs = box.querySelectorAll('canvas');
+  for (let p = 1; p <= doc.numPages; p++) {
+    if (job !== vjob) return;
+    const pg = await doc.getPage(p);
+    await pg.render({canvasContext: cvs[p - 1].getContext('2d'), viewport: pg.getViewport({scale: k * dpr})}).promise;
+  }
+}
+function unview() { vjob++; $('#viewer').hidden = true; $('#vpages').innerHTML = ''; document.body.style.overflow = ''; }
+$('#vclose').addEventListener('click', unview);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#viewer').hidden) unview(); });
+$('#vAll').addEventListener('click', () => merged && view(merged, fname() + '（合併後成品）').catch(e => { unview(); say('預覽失敗：' + (e.message || e)); }));
+$('#vBook').addEventListener('click', async () => {
+  if (!merged) return;
+  try { await view(await impose(merged, opts()), fname() + '（小冊子，照印刷順序）'); }
+  catch (e) { unview(); say('預覽失敗：' + (e.message || e)); }
+});
+
 // 使用教學：畫面變暗，只亮出正在說明的區塊
 const STEPS = [
   ['#drop', '放入檔案', '把要整理的 PDF、Word、Excel 或照片拖到這裡。手機上點一下，就能從「檔案」或「相簿」選，一次可以選很多個。'],
@@ -814,7 +862,7 @@ const STEPS = [
   ['#book', '印成小冊子', '要印成對摺的小冊子時勾這個。頁數不是 4 的倍數時，會問你空白頁要加在哪裡；還可以下載「小冊子 PDF」，頁面已照印刷順序排好，雙面印出來對摺就完成。'],
   ['#trim', '裁掉原本的空白', '每份檔案原本的留白都不一樣。勾著這個，會先裁掉原本的空白，再照你的邊界重新排，邊界才會真的一樣。'],
   ['#out', '檔案清單與預覽', '加入的檔案會列在這裡，每一頁排好的樣子顯示在下方，虛線就是邊界。Word、Excel 檔旁邊可以勾「照原檔分頁，不跨頁」：原檔每一頁（Excel 是每個工作表）的內容會完整放在同一頁。每一頁下方也可以單獨選直式或橫式。'],
-  ['#bar', '下載', '可以下載合併後的 PDF 或 Word。檔案清單裡，每個檔案也能單獨下載；Word、Excel 檔還能下載改好版面、可以繼續編輯的版本。要分享給別人只供參考，請在版面設定勾「設為唯讀」，或直接傳 PDF。'],
+  ['#bar', '預覽與下載', '按「預覽成品」可以全螢幕看合併後實際的樣子，一頁一頁往下捲。確認沒問題，再下載合併後的 PDF 或 Word。檔案清單裡，每個檔案也能單獨下載；Word、Excel 檔還能下載改好版面、可以繼續編輯的版本。要分享給別人只供參考，請在版面設定勾「設為唯讀」，或直接傳 PDF。'],
   ['#pnote', '列印時', '印的時候請選「實際大小」或「100%」，不要選「符合頁面大小」，印出來才會跟設定一樣。']
 ];
 let step = 0;

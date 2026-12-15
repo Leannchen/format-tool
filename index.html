@@ -193,14 +193,16 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 <h2>版面設定</h2>
 <label class="f">紙張<select id="paper"><option value="A4">A4（210 × 297 mm）</option><option value="A3">A3（297 × 420 mm）</option><option value="A5">A5（148 × 210 mm）</option><option value="B5">B5（182 × 257 mm）</option><option value="B4">B4（257 × 364 mm）</option><option value="Letter">Letter（216 × 279 mm）</option></select></label>
 <label class="f">方向<select id="orient"><option value="auto">依每頁內容自動</option><option value="portrait">全部直式</option><option value="landscape">全部橫式</option></select></label>
-<label class="f">字型（Word、Excel 檔）<select id="font"><option value="ming">新細明體</option><option value="kai">標楷體</option><option value="hei">黑體</option></select></label>
-<div class="f" style="font-weight:600;font-size:15px;margin-bottom:6px">字的大小（Word、Excel 檔，印出來的大小）</div>
+<label class="f">字型（Word、Excel、PDF 檔）<select id="font"><option value="ming">新細明體</option><option value="kai">標楷體</option><option value="hei">黑體</option></select></label>
+<div class="f" style="font-weight:600;font-size:15px;margin-bottom:6px">字的大小（Word、Excel、PDF 檔，印出來的大小）</div>
 <div class="m3" id="fsz">
 <label>大標<select id="fsH1"><option value="">照原檔</option><option value="16">16 pt</option><option value="18">18 pt</option><option value="20">20 pt</option><option value="22">22 pt</option><option value="24">24 pt</option><option value="26">26 pt</option><option value="28">28 pt</option><option value="32">32 pt</option></select></label>
 <label>中標<select id="fsH2"><option value="">照原檔</option><option value="12">12 pt</option><option value="13">13 pt</option><option value="14">14 pt</option><option value="15">15 pt</option><option value="16">16 pt</option><option value="18">18 pt</option><option value="20">20 pt</option></select></label>
 <label>內文<select id="fsB"><option value="">照原檔</option><option value="10">10 pt</option><option value="10.5">10.5 pt</option><option value="11">11 pt</option><option value="12">12 pt</option><option value="13">13 pt</option><option value="14">14 pt</option><option value="16">16 pt</option></select></label>
 </div>
 <div class="bld" id="bold"><span>粗體</span><label><input type="checkbox" id="bH1">大標</label><label><input type="checkbox" id="bH2">中標</label><label><input type="checkbox" id="bB">內文</label></div>
+<div class="bld" id="center"><span>置中</span><label><input type="checkbox" id="cH1">大標</label><label><input type="checkbox" id="cH2">中標</label><label><input type="checkbox" id="cB">內文</label></div>
+<p class="hint" id="pdfnote" hidden style="color:var(--org);font-weight:600">目前放進來的都是照片：照片裡的字是圖，字的大小、粗體、字型、置中、行距這些設定不會有變化。</p>
 <div class="m3" id="tfont"><label>大標字型<select id="fH1"><option value="">同上</option><option value="ming">新細明體</option><option value="kai">標楷體</option><option value="hei">黑體</option></select></label><label>中標字型<select id="fH2"><option value="">同上</option><option value="ming">新細明體</option><option value="kai">標楷體</option><option value="hei">黑體</option></select></label><label>內文字型<select id="fB"><option value="">同上</option><option value="ming">新細明體</option><option value="kai">標楷體</option><option value="hei">黑體</option></select></label></div>
 <p class="hint">程式會依原檔字的大小，自動分出大標、中標、內文。選「照原檔」就不改；勾「粗體」的那一種字會變粗體，沒勾就照原檔。</p>
 <div class="m3" id="gap">
@@ -209,7 +211,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 <label>字距<select id="csp"><option value="">照原檔</option><option value="0">標準</option><option value="0.5">0.5 pt</option><option value="1">1 pt</option><option value="2">2 pt</option><option value="3">3 pt</option></select></label>
 </div>
 <p class="hint">段落間距是每一段結束後空多少；字距是同一行字和字之間再加多少。</p>
-<label class="f">文字方向（Word、Excel 檔）<select id="tdir"><option value="">橫排（照原檔）</option><option value="v">直排（由上而下，一行一行由右往左）</option></select></label>
+<label class="f">文字方向（Word、Excel、PDF 檔）<select id="tdir"><option value="">橫排（照原檔）</option><option value="v">直排（由上而下，一行一行由右往左）</option></select></label>
 <label class="chk"><input type="checkbox" id="just" checked><span>文字左右對齊<br><small style="color:var(--mute)">一段字換行後，上下每一行的左右兩邊都切齊（置中、靠右的標題不變）</small></span></label>
 <div class="f" style="font-weight:600;font-size:15px;margin-bottom:6px">邊界（mm）</div>
 <div class="m4">
@@ -288,7 +290,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 const $ = s => document.querySelector(s);
 const MM = 72 / 25.4;
 const PAPERS = {A4:[210,297],A3:[297,420],A5:[148,210],B5:[182,257],B4:[257,364],Letter:[215.9,279.4]};
-const IDS = ['paper','orient','font','mt','mb','ml','mr','mlink','trim','fit','valign','fname','ro','book','bpos','bafter','bsheet','fsH1','fsH2','fsB','bH1','bH2','bB','fH1','fH2','fB','just','lsp','psp','csp','tdir','align','eqcol'];
+const IDS = ['paper','orient','font','mt','mb','ml','mr','mlink','trim','fit','valign','fname','ro','book','bpos','bafter','bsheet','fsH1','fsH2','fsB','bH1','bH2','bB','fH1','fH2','fB','cH1','cH2','cB','just','lsp','psp','csp','tdir','align','eqcol'];
 const items = [];
 let book = {N: 0, k: 0, at: 0, blanks: []};
 let uid = 0, merged = null, running = false, again = false, timer = 0, dl = null;
@@ -446,6 +448,7 @@ function sizeInit(el, xl) {
     p.dataset.tier = /title|heading-?1\b|\bH1\b/i.test(c) || sz >= body * 1.4 ? 1
       : /heading-?[2-6]|\bH[2-6]\b/i.test(c) || sz >= body * 1.1 ? 2 : 0;
     p.classList.add('fsp');
+    if (p.dataset.ta1 == null) p.dataset.ta1 = p.style.getPropertyValue('text-align'); // 原本的對齊（置中取消時還原）
   }
 }
 // 左右對齊：原本靠左的段落改成左右對齊（中文每個字平均分配間距），置中、靠右的不動
@@ -460,9 +463,9 @@ function alignApply(el, on) {
 }
 // 把選的字級套上去；s0 是這份檔案印出來的縮放比例，用來換算成實際 pt
 function sizeApply(el, o, s0) {
-  const t = [o.fsB, o.fsH1, o.fsH2].map(v => parseFloat(v) || 0), bo = [o.bB, o.bH1, o.bH2], ff = [o.fB, o.fH1, o.fH2];
+  const t = [o.fsB, o.fsH1, o.fsH2].map(v => parseFloat(v) || 0), bo = [o.bB, o.bH1, o.bH2], ff = [o.fB, o.fH1, o.fH2], ce = [o.cB, o.cH1, o.cH2];
   const lm = parseFloat(o.lsp) || 0, pg = o.psp === '' ? null : parseFloat(o.psp) || 0, cg = o.csp === '' ? null : parseFloat(o.csp) || 0;
-  if (!t.some(Boolean) && !bo.some(Boolean) && !ff.some(Boolean) && !lm && pg == null && cg == null && !el.dataset.fsOn) return false;
+  if (!t.some(Boolean) && !bo.some(Boolean) && !ff.some(Boolean) && !ce.some(Boolean) && !lm && pg == null && cg == null && !el.dataset.fsOn) return false;
   el.dataset.fsOn = '1';
   const px = pt => pt / (0.75 * s0); // 印出來的 pt 換成畫面上的 px
   const set = (e, k, v) => v == null ? e.style.removeProperty(k) : e.style.setProperty(k, v, 'important');
@@ -485,6 +488,13 @@ function sizeApply(el, o, s0) {
       // 字型：這一種字有另外選字型就用它，沒選就跟上面的字型
       const fk = ff[+p.dataset.tier];
       if (fk && FONTS[fk]) set(e, 'font-family', FONTS[fk].css); else e.style.removeProperty('font-family');
+    }
+    // 置中：勾了就整段置中；沒勾就還原（左右對齊的設定照舊）
+    if (ce[+p.dataset.tier]) { p.dataset.ctr = '1'; set(p, 'text-align', 'center'); p.style.removeProperty('text-justify'); }
+    else if (p.dataset.ctr) {
+      delete p.dataset.ctr;
+      if (o.just && p.dataset.taOn) { set(p, 'text-align', 'justify'); set(p, 'text-justify', 'inter-character'); }
+      else if (p.dataset.ta1) p.style.setProperty('text-align', p.dataset.ta1); else p.style.removeProperty('text-align');
     }
     if (p.dataset.mt0 != null) {
       set(p, 'margin-top', (pg != null ? 0 : +p.dataset.mt0) + 'px');
@@ -640,8 +650,12 @@ async function vflow(it, o, part, g, out) {
   }
 }
 async function shot(el, r, x, y, w, h, k = 2) {
-  return html2canvas(el, {scale: k, backgroundColor: '#ffffff', logging: false, x, y, width: w, height: h,
+  // 很大的表格：降低解析度，避免超過瀏覽器畫布上限（超過會拍出空白、整份讀不到）
+  k = Math.min(k, 16000 / Math.max(w, 1), 16000 / Math.max(h, 1), Math.sqrt(100e6 / Math.max(w * h, 1)));
+  const cv = await html2canvas(el, {scale: k, backgroundColor: '#ffffff', logging: false, x, y, width: w, height: h,
     windowWidth: Math.max(innerWidth, Math.ceil(r.width) + 40)});
+  cv._k = k;
+  return cv;
 }
 async function crop(cv, c) {
   const c2 = document.createElement('canvas');
@@ -734,12 +748,12 @@ async function flow(it, o) {
         // 圖上若最後一行被切到，就往上退到兩行字之間
         let cut = cv.height;
         if (!e.last) { const b = blank(cv, cv.height * 0.3, cv.height - 1); if (b > 0) cut = b; }
-        y += cut / 2;
+        y += cut / cv._k;
         let c = [0, 0, cv.width, cut];
         // 線條對齊：保留整個版心寬度和原本的上緣，每頁才會在同一個位置
         if (o.trim) { const f = ink(cv); if (!f) continue; c = o.align ? [0, 0, cv.width, Math.max(1, Math.min(f[3], cut))] : [f[0], f[1], f[2], Math.min(f[3], cut)]; }
         const img = await crop(cv, c);
-        const iw = (c[2] - c[0]) / 2 * 0.75, ih = (c[3] - c[1]) / 2 * 0.75;
+        const iw = (c[2] - c[0]) / cv._k * 0.75, ih = (c[3] - c[1]) / cv._k * 0.75;
         out.push({it, img, png: true, flow: true, grp: true, land, name: part.name, cw: iw, ch: ih, ih, fw, cap: sizeOn(o) ? 1 : 1.8});
       }
       continue;
@@ -755,11 +769,11 @@ async function flow(it, o) {
       // 切在圖上兩行字之間，不會切到字
       let cut = cv.height;
       if (!last) { const b = blank(cv, cv.height * 0.4, cv.height - 1); cut = b > 0 ? b : (blank(cv, 1, cv.height - 1) > 0 ? blank(cv, 1, cv.height - 1) : cv.height); }
-      y += cut / 2;
+      y += cut / cv._k;
       let top = 0, bot = cut;
       if (o.trim) { const f = ink(cv); if (!f) continue; top = f[1]; bot = Math.min(f[3], cut); if (bot <= top) continue; }
       const img = await crop(cv, [0, top, cv.width, bot]);
-      const ih = (bot - top) / 2 * 0.75;
+      const ih = (bot - top) / cv._k * 0.75;
       out.push({it, img, png: true, flow: true, land, name: part.name, cw: fw, ch: ih, ih});
     }
   }
@@ -813,11 +827,11 @@ async function whole(it, o) {
     const h = g.end0 - g.pt, W = Math.max(g.cw, g.r.width);
     const k = Math.min(2, Math.sqrt(14e6 / (W * h)));
     $('#stat').textContent = `處理中：${it.file.name}（${part.name || '工作表'}）`;
-    const cv = await shot(g.el, g.r, g.pl, g.pt, W, h, k);
+    const cv = await shot(g.el, g.r, g.pl, g.pt, W, h, k), kk = cv._k;
     let c = [0, 0, cv.width, cv.height];
     if (o.trim) { const f = ink(cv); if (!f) continue; c = f; }
     const img = await crop(cv, c);
-    out.push({it, img, png: true, top: true, name: part.name, cw: (c[2] - c[0]) / k * 0.75, ch: (c[3] - c[1]) / k * 0.75,
+    out.push({it, img, png: true, top: true, name: part.name, cw: (c[2] - c[0]) / kk * 0.75, ch: (c[3] - c[1]) / kk * 0.75,
       fw: g.cw * 0.75, cap: sizeOn(o) ? 1 : 1.8});
   }
   if (!out.length) throw new Error('empty');
@@ -828,7 +842,7 @@ const units = units0;
 
 async function units0(it, o) {
   const trim = o.trim;
-  const key = it.parts ? [trim, !!it.one, !!o.align, o.fit === 'width', !!o.eqcol, o.font, o.fsH1, o.fsH2, o.fsB, o.bH1, o.bH2, o.bB, o.fH1, o.fH2, o.fB, o.just, o.lsp, o.psp, o.csp, o.tdir, o.paper, o.orient, o.mt, o.mb, o.ml, o.mr, JSON.stringify(it.ori || {}), JSON.stringify(it.rot || {})].join('|') : String(trim);
+  const key = it.parts ? [trim, !!it.one, !!o.align, o.fit === 'width', !!o.eqcol, o.font, o.fsH1, o.fsH2, o.fsB, o.bH1, o.bH2, o.bB, o.fH1, o.fH2, o.fB, o.cH1, o.cH2, o.cB, o.just, o.lsp, o.psp, o.csp, o.tdir, o.paper, o.orient, o.mt, o.mb, o.ml, o.mr, JSON.stringify(it.ori || {}), JSON.stringify(it.rot || {})].join('|') : String(trim);
   if (it.u && it.u[key]) return it.u[key];
   if (it.parts) return (it.u = {[key]: await flow(it, o)})[key];
   it.u = it.u || {};
@@ -1035,6 +1049,94 @@ async function splitImg(it, u, maxH) {
   cv.width = 0;
   return out;
 }
+// PDF 也能調字：有開字的大小、粗體、字型、置中時，PDF 會把受影響的每一行字蓋掉、在原位重寫（表格、位置都不動）
+const pdfTxtOn = o => !!(sizeOn(o) || o.bH1 || o.bH2 || o.bB || o.fH1 || o.fH2 || o.fB || o.cH1 || o.cH2 || o.cB);
+const pdfTxtKey = o => JSON.stringify([o.fsH1, o.fsH2, o.fsB, o.bH1, o.bH2, o.bB, o.fH1, o.fH2, o.fB, o.cH1, o.cH2, o.cB, o.font]);
+function resetItem(it) {
+  it.box?.remove();
+  for (const k of ['ready', 'box', 'parts', 'lib', 'js', 'n', 'u', 'us', 'ue', 'out', 'bmp', 'ac']) delete it[k];
+}
+async function pdfStyled(file, o) {
+  const t = [o.fsB, o.fsH1, o.fsH2].map(v => parseFloat(v) || 0), bo = [o.bB, o.bH1, o.bH2], ff = [o.fB, o.fH1, o.fH2], ce = [o.cB, o.cH1, o.cH2];
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const js = await pdfjsLib.getDocument({data: bytes.slice(), isEvalSupported: false}).promise;
+  // 先讀每一頁的字，找出內文的字級（字數最多的大小），再分大標、中標、內文
+  const pages = [], cnt = {};
+  for (let p = 1; p <= js.numPages; p++) {
+    $('#stat').textContent = `調整 PDF 的字：${file.name}（讀第 ${p} 頁）`;
+    const pg = await js.getPage(p), S = await pdfScan(pg), L = textLines(S.items);
+    pages.push({p, pg, S, L});
+    for (const l of L) { const k = Math.round(l.fs * 2) / 2; cnt[k] = (cnt[k] || 0) + l.segs.reduce((a, g) => a + g.t.length, 0); }
+  }
+  const body = +Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]?.[0] || 10;
+  const tier = fs => fs >= body * 1.4 ? 1 : fs >= body * 1.1 ? 2 : 0;
+  const jobs = [];
+  for (const {p, S, L} of pages) for (const l of L) {
+    const k = tier(l.fs), f = t[k] ? t[k] / l.fs : t[0] ? t[0] / body : 1;
+    if (Math.abs(f - 1) < 0.01 && !bo[k] && !ff[k] && !ce[k]) continue;
+    for (const g of l.segs) {
+      if (!g.t.trim()) continue;
+      // 這一行可以用的空間：左右到表格直線或旁邊的字，上下到表格橫線或上下一行字
+      const vs = S.segs.filter(s => !s.h && s.a < l.bot && s.b > l.top), hs = S.segs.filter(s => s.h && s.a < g.x1 && s.b > g.x0);
+      if (vs.some(s => s.x > g.x0 + 2 && s.x < g.x1 - 2)) continue; // 一段字跨過表格直線（好幾格連在一起）：照原樣，不重寫
+      const right = Math.min(S.W - 4, ...l.segs.filter(h => h.x0 > g.x1).map(h => h.x0 - 3), ...vs.filter(s => s.x > g.x1 + 1).map(s => s.x - 2));
+      const left = Math.max(4, ...l.segs.filter(h => h.x1 < g.x0).map(h => h.x1 + 3), ...vs.filter(s => s.x < g.x0 - 1).map(s => s.x + 2));
+      const others = L.filter(m => m !== l && m.segs.some(h => h.x0 < g.x1 && h.x1 > g.x0));
+      const up = Math.max(0, ...hs.filter(s => s.y <= l.top + 1).map(s => s.y + 1), ...others.filter(m => m.bot <= l.top + 1).map(m => m.bot));
+      const dn = Math.min(S.H, ...hs.filter(s => s.y >= l.bot - 1).map(s => s.y - 1), ...others.filter(m => m.top >= l.bot - 1).map(m => m.top));
+      const mid = Math.abs((g.x0 - left) - (right - g.x1)) < Math.max(3, l.fs * 0.6) && left > 4 && right < S.W - 4;
+      jobs.push({p, k, g, l, size: l.fs * f, left: Math.min(left, g.x0), right: Math.max(right, g.x1), up, dn, center: ce[k] || mid, bold: bo[k] || l.bold, font: FONTS[ff[k]] ? ff[k] : o.font});
+    }
+  }
+  if (!jobs.length) return file;
+  $('#stat').textContent = `調整 PDF 的字：${file.name}（下載字型）`;
+  await need('fontkit');
+  const lib = await PDFDocument.load(bytes, {ignoreEncryption: true});
+  lib.registerFontkit(fontkit);
+  const F = {};
+  for (const key of new Set(jobs.map(j => j.font))) {
+    const fb = await getEFont(key);
+    F[key] = {fk: fontkit.create(new Uint8Array(fb)), pdf: await lib.embedFont(fb, {subset: true})};
+  }
+  const {rgb} = PDFLib;
+  $('#stat').textContent = `調整 PDF 的字：${file.name}（重寫 ${jobs.length} 行）`;
+  for (const j of jobs) {
+    const {pg} = pages[j.p - 1], vp = pg.getViewport({scale: 1}), page = lib.getPage(j.p - 1);
+    const P = (x, y) => vp.convertToPdfPoint(x, y), {g, l} = j, fo = F[j.font];
+    const txt = g.t.replace(/\t/g, ' ');
+    // 放不下就自動縮小：寬度不超過可用空間，高度不超過上下的空間（字不會被框線卡到）
+    const roomW = j.center ? j.right - j.left : j.right - g.x0, cy = (l.top + l.bot) / 2;
+    const roomH = 2 * Math.min(cy - j.up, j.dn - cy) / 1.05;
+    let size = j.size;
+    const w1 = fo.pdf.widthOfTextAtSize(txt, 1) * (j.bold ? 1.03 : 1);
+    size = Math.max(Math.min(size, roomW / w1, roomH > 2 ? roomH : size), l.fs * 0.5);
+    const w = w1 * size;
+    const x = j.center ? (j.left + j.right) / 2 - w / 2 : g.x0, base = cy + size * 0.36;
+    const c = [P(g.x0 - 0.5, l.top - 0.5), P(g.x1 + 0.5, l.bot + 0.5)];
+    page.drawRectangle({x: Math.min(c[0][0], c[1][0]), y: Math.min(c[0][1], c[1][1]), width: Math.abs(c[1][0] - c[0][0]), height: Math.abs(c[1][1] - c[0][1]), color: rgb(1, 1, 254 / 255)});
+    const o0 = P(x, base), e0 = P(x + 1, base), ang = Math.atan2(e0[1] - o0[1], e0[0] - o0[0]) * 180 / Math.PI;
+    const run = fo.fk.layout(txt), s = size / fo.fk.unitsPerEm;
+    let gx = 0, d = '';
+    run.glyphs.forEach((gl, i) => { d += gl.path.transform(s, 0, 0, -s, gx, 0).toSVG(); gx += run.positions[i].xAdvance * s * (j.bold ? 1.03 : 1); });
+    const col = rgb(0, 0, 1 / 255);
+    if (d) page.drawSvgPath(d, {x: o0[0], y: o0[1], color: col, rotate: degrees(ang), ...(j.bold ? {borderColor: col, borderWidth: size * 0.045} : {borderWidth: 0})});
+    page.drawText(txt, {x: o0[0], y: o0[1], size, font: fo.pdf, opacity: 0, rotate: degrees(ang)});
+  }
+  const out = new File([await lib.save()], file.name, {type: 'application/pdf'});
+  if (file.orig) { out.orig = file.orig; out.edits = file.edits; }
+  return out;
+}
+async function pdfMode(it, o) {
+  if (it.err || it.kind !== 'pdf') return;
+  const want = pdfTxtOn(o), key = pdfTxtKey(o);
+  if (want && it.styleKey !== key) {
+    const base = it.base || it.file;
+    const f = await pdfStyled(base, o);
+    it.base = base; it.styleKey = key; it.file = f; resetItem(it);
+  } else if (!want && it.base) {
+    it.file = it.base; delete it.base; delete it.styleKey; resetItem(it);
+  }
+}
 async function build() {
   if (running) { again = true; return; }
   running = true; again = false;
@@ -1046,7 +1148,7 @@ async function build() {
     const all = [];
     for (const it of live) {
       $('#stat').textContent = '處理中：' + it.file.name;
-      try { await load(it); it.us = await units(it, o); all.push(...it.us); }
+      try { await pdfMode(it, o); await load(it); it.us = await units(it, o); all.push(...it.us); }
       catch (e) {
         it.err = e.message === 'empty' ? '這個檔案裡沒有可以排版的內容' : /程式庫/.test(e.message) ? e.message : '讀不到這個檔案（可能有密碼保護或格式不支援）';
         console.error(e);
@@ -1118,6 +1220,8 @@ async function build() {
 }
 
 async function render(o) {
+  // 只有 PDF／照片時，提醒字的設定不會有作用
+  $('#pdfnote').hidden = !(items.length && items.every(it => it.kind === 'img'));
   const live = items.filter(it => !it.err);
   const pages = live.reduce((a, it) => a + (it.us ? it.us.length : 0), 0);
   $('#list').innerHTML = items.map((it, k) => `<li data-id="${it.id}"><span class="nm">${esc(it.file.name)}</span>` +
@@ -1886,8 +1990,8 @@ function rPrOf(x, r) { return kid(r, 'rPr') || r.insertBefore(x.createElementNS(
 const textParas = x => [...x.getElementsByTagNameNS(W_NS, 'p')].filter(p => p.getElementsByTagNameNS(W_NS, 't').length);
 // 字級：用預覽時分好的大標／中標／內文（依文字比對段落），把整段字改成選的 pt
 function sizeWord(x, it, o) {
-  const t = [o.fsB, o.fsH1, o.fsH2].map(v => parseFloat(v) || 0), bo = [o.bB, o.bH1, o.bH2], ff = [o.fB, o.fH1, o.fH2];
-  if ((!t.some(Boolean) && !bo.some(Boolean) && !ff.some(Boolean)) || !it.box) return;
+  const t = [o.fsB, o.fsH1, o.fsH2].map(v => parseFloat(v) || 0), bo = [o.bB, o.bH1, o.bH2], ff = [o.fB, o.fH1, o.fH2], ce = [o.cB, o.cH1, o.cH2];
+  if ((!t.some(Boolean) && !bo.some(Boolean) && !ff.some(Boolean) && !ce.some(Boolean)) || !it.box) return;
   const norm = v => v.replace(/\s+/g, '');
   const fsp = [...it.box.querySelectorAll('.fsp')].map(p => [norm(p.textContent), +p.dataset.tier, +p.dataset.sz * 0.75, +(p.closest('[data-body]')?.dataset.body || 16) * 0.75]);
   let j = 0;
@@ -1898,6 +2002,7 @@ function sizeWord(x, it, o) {
     for (let k = j; k < Math.min(fsp.length, j + 8); k++) if (fsp[k][0] === txt) { m = fsp[k]; j = k + 1; break; }
     if (!m) continue;
     const pt = t[m[1]] || (t[0] ? m[2] * t[0] / m[3] : 0), bold = bo[m[1]], fk = FONTS[ff[m[1]]] ? ff[m[1]] : '';
+    if (ce[m[1]]) put(x, pPrOf(x, p), 'jc', PPR_ORDER).setAttributeNS(W_NS, 'w:val', 'center');
     if (!pt && !bold && !fk) continue;
     const hp = String(Math.round(pt * 2));
     for (const r of [...p.getElementsByTagNameNS(W_NS, 'r')]) {
@@ -2343,7 +2448,7 @@ async function saveSheet(it) {
 // 改過的 PDF 一律從原始檔重做：之前改過的行先填回上次改的字，存檔時所有修改一起套用
 const lineKey = l => `${l.p}:${Math.round(l.x0)}:${Math.round(l.top)}`;
 async function edPdf(it, box) {
-  const doc = await pdfjsLib.getDocument({data: new Uint8Array(await (it.orig || it.file).arrayBuffer()), isEvalSupported: false}).promise;
+  const doc = await pdfjsLib.getDocument({data: new Uint8Array(await (it.orig || it.base || it.file).arrayBuffer()), isEvalSupported: false}).promise;
   const prev = new Map((it.edits || []).map(e => [lineKey(e), e.t]));
   ed.lines = [];
   box.innerHTML = '';
@@ -2376,11 +2481,11 @@ const lineNow = l => l.d.textContent.replace(/\s+/g, ' ').trim();
 async function savePdf(it) {
   if (!ed.lines.some(l => lineNow(l) !== (l.was != null ? l.was : l.o))) return null;
   const ch = ed.lines.filter(l => lineNow(l) !== l.o);
-  if (!ch.length) return it.orig; // 全部改回原樣
+  if (!ch.length) return it.orig || it.base; // 全部改回原樣
   $('#esave').textContent = '下載字型中…';
   await need('fontkit');
   const fb = await getEFont(opts().font);
-  const bytes = new Uint8Array(await (it.orig || it.file).arrayBuffer());
+  const bytes = new Uint8Array(await (it.orig || it.base || it.file).arrayBuffer());
   const lib = await PDFDocument.load(bytes, {ignoreEncryption: true});
   lib.registerFontkit(fontkit);
   const font = await lib.embedFont(fb, {subset: true}), fk = fontkit.create(new Uint8Array(fb));
@@ -2408,7 +2513,7 @@ async function savePdf(it) {
     page.drawText(t, {x: o[0], y: o[1], size, font, opacity: 0, rotate: degrees(ang)});
   }
   const f = new File([await lib.save()], it.file.name, {type: 'application/pdf'});
-  f.orig = it.orig || it.file;
+  f.orig = it.orig || it.base || it.file;
   f.edits = ch.map(l => ({p: l.p, x0: l.x0, top: l.top, t: lineNow(l)}));
   return f;
 }
@@ -2482,7 +2587,7 @@ const STEPS = [
   ['#drop', '放入檔案', '把要整理的 PDF、Word、Excel 或照片拖到這裡。手機上點一下，就能從「檔案」或「相簿」選，一次可以選很多個。'],
   ['#paper', '選紙張和方向', '選好要印的紙張大小。方向用「依每頁內容自動」時，寬的頁面會自動排成橫式。'],
   ['#font', '選字型', 'Word 和 Excel 檔可以選新細明體、標楷體或黑體。iPhone、Android、電腦排出來都一樣。'],
-  ['#fsz', '字的大小與對齊', '可以分別設定大標、中標、內文印出來是幾 pt，也可以勾「粗體」讓那一種字變粗，還可以各自選字型（新細明體、標楷體、黑體；選「同上」就用上面的字型）。程式會照原檔字的大小自動分辨哪些是標題。選「照原檔」就不改。下方勾「文字左右對齊」，換行的每一行左右都會切齊。只對 Word、Excel 有效，PDF 和照片的字是固定的。'],
+  ['#fsz', '字的大小與對齊', '可以分別設定大標、中標、內文印出來是幾 pt，也可以勾「粗體」讓那一種字變粗，勾「置中」讓那一種字置中，還可以各自選字型（新細明體、標楷體、黑體；選「同上」就用上面的字型）。程式會照原檔字的大小自動分辨哪些是標題。選「照原檔」就不改。下方勾「文字左右對齊」，換行的每一行左右都會切齊。Word、Excel、PDF 都有效（PDF 是在原本的位置重寫那一行字，放不下會自動縮小，不會超出格子；行距、段落間距對 PDF 沒有作用）。照片的字是圖，不會變。'],
   ['#gap', '間距', '行距是同一段上下兩行的距離；段落間距是每段結束後空多少；字距是字和字之間再加多少。選「照原檔」就不改。'],
   ['.m4', '設定邊界', '填上、下、左、右要留多少空白（公釐）。勾「四邊一起改」時，改一格四邊都會跟著變。'],
   ['#book', '印成小冊子', '要印成對摺的小冊子時勾這個。頁數不是 4 的倍數時，會問你空白頁要加在哪裡；還可以下載「小冊子 PDF」，頁面已照印刷順序排好，雙面印出來對摺就完成。'],
@@ -2951,7 +3056,7 @@ async function cslices(el, maxH, stat) {
     const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = Math.max(1, cut);
     c2.getContext('2d').drawImage(cv, 0, 0); cv.width = 0;
     out.push(c2);
-    y += Math.max(cut / 2, 8);
+    y += Math.max(cut / cv._k, 8);
   }
   return {parts: out, w: r.width};
 }

@@ -170,12 +170,22 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 #cstage .xl table{border-collapse:collapse;font-size:13px;line-height:1.4}
 #cstage .xl td{border:1px solid #888;padding:3px 6px;white-space:nowrap;vertical-align:top}
 .empty{border:1px dashed var(--line);border-radius:12px;padding:28px;color:var(--mute);text-align:center}
+#uform{display:grid;gap:8px;max-width:640px}
+#uform input{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;width:100%;box-sizing:border-box}
+.urow{display:flex;align-items:center;gap:6px}.urow span{color:var(--mute)}
+#ugo{justify-self:start;padding:10px 28px;font-size:16px}
+#umsg{min-height:1.5em}#umsg.err{color:#b3261e}
+#ulist{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:10px}
+#ulist li{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+#ulist a.s{font-size:18px;font-weight:700;word-break:break-all}
+#ulist .l{flex:1 1 100%;color:var(--mute);font-size:13px;word-break:break-all;order:3}
+#ulist li.new{border-color:var(--org);box-shadow:0 0 0 2px var(--org) inset}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap">
 <div class="hd"><h1>格式化＆轉檔</h1><button id="help" type="button">使用教學</button></div>
-<div class="tabs" role="tablist" aria-label="功能"><button type="button" role="tab" id="tabFmt" aria-selected="true" aria-controls="pgFmt">格式統一</button><button type="button" role="tab" id="tabCv" aria-selected="false" aria-controls="pgCv">檔案互轉</button></div>
+<div class="tabs" role="tablist" aria-label="功能"><button type="button" role="tab" id="tabFmt" aria-selected="true" aria-controls="pgFmt">格式統一</button><button type="button" role="tab" id="tabCv" aria-selected="false" aria-controls="pgCv">檔案互轉</button><button type="button" role="tab" id="tabUrl" aria-selected="false" aria-controls="pgUrl">縮短網址</button></div>
 <div id="hFmt">
 <p>把 PDF、Word、Excel 和圖片丟進來，每一頁都排到同一種紙張、同樣的邊界。不管用 iPhone、Android 或電腦，排出來的版面都一樣。檔案只在你的裝置上處理，不會上傳；每個人只看得到自己放進來的檔案，別人看不到。</p>
 <label id="drop">拖曳檔案到這裡，或點一下選擇檔案
@@ -187,6 +197,17 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 <label id="cdrop">拖曳檔案到這裡，或點一下選擇檔案
 <small>PDF、Word、Excel／CSV、圖片、文字檔、聲音（MP3、WAV、M4A…）、影片（MP4、MOV、WebM…）</small>
 <input type="file" id="cpick" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label>
+</div>
+<div id="hUrl" hidden>
+<p>把很長的網址變成短網址，方便貼在 LINE、簡訊或印在紙上。貼上網址、按「縮短」就好，也可以自己取好記的名字。</p>
+<form id="uform" autocomplete="off">
+<label for="uin">要縮短的網址</label>
+<input type="text" id="uin" required placeholder="https://…" inputmode="url">
+<label for="ualias">自訂名字（可以不填，只能用英文、數字、底線，5–30 字）</label>
+<div class="urow"><span>is.gd/</span><input type="text" id="ualias" pattern="[A-Za-z0-9_]{5,30}" placeholder="例如 course2026"></div>
+<button type="submit" class="go" id="ugo">縮短</button>
+</form>
+<p id="umsg" role="status"></p>
 </div>
 </div></header>
 
@@ -269,6 +290,12 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 </ul>
 </div>
 <p class="note"><b>小提醒：</b>聲音和影片第一次轉檔時要先下載轉檔程式（約 30 MB），之後就不用。影片轉檔在手機上會比較慢，很大的影片（超過約 1 GB）可能因為記憶體不夠而失敗，可以先剪短或選小一點的畫面。舊版 Word（.doc）請先另存成 .docx。</p>
+</div></main>
+<main class="band" id="pgUrl" role="tabpanel" aria-labelledby="tabUrl" hidden><div class="wrap">
+<h2>縮短過的網址</h2>
+<ul id="ulist"></ul>
+<p class="empty" id="uempty">還沒有縮短過網址。</p>
+<p class="note"><b>小提醒：</b>短網址由 is.gd 免費提供，網址會送到 is.gd 產生，任何拿到短網址的人都打得開，請不要縮短含有密碼或個人資料的網址。短網址做好就不能修改或刪除。上面的清單只存在這台裝置的瀏覽器裡。</p>
 </div></main>
 <div id="cstage" aria-hidden="true"></div>
 <div id="editor" hidden role="dialog" aria-modal="true" aria-labelledby="etitle"><div id="ebar"><b id="etitle">改字</b><span id="ehint"></span><button type="button" id="ecancel">取消</button><button type="button" class="go" id="esave">儲存修改</button></div><div id="epages"></div></div>
@@ -3637,21 +3664,84 @@ async function cvMedia(c, o, prog, stat) {
   }
 }
 
-// ---------- 分頁切換 ----------
-function ctab(cv, push) {
-  $('#tabFmt').setAttribute('aria-selected', String(!cv)); $('#tabCv').setAttribute('aria-selected', String(cv));
-  $('#hFmt').hidden = cv; $('#pgFmt').hidden = cv; $('#hCv').hidden = !cv; $('#pgCv').hidden = !cv; $('#help').hidden = cv;
-  document.title = cv ? '檔案互轉｜格式化＆轉檔' : '格式化＆轉檔';
-  if (push) try { history.replaceState(null, '', cv ? '#convert' : location.pathname + location.search); } catch (e) {}
+// ---------- 縮短網址（is.gd，用 JSONP 呼叫） ----------
+{
+const KEY = 'fmtShort', hist = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+const msg = (s, err) => { const m = $('#umsg'); m.textContent = s; m.classList.toggle('err', !!err); };
+function isgd(url, alias) {
+  return new Promise((ok, no) => {
+    const cb = '__isgd' + Date.now() + Math.floor(Math.random() * 1e6), s = document.createElement('script');
+    const done = () => { delete window[cb]; s.remove(); clearTimeout(tm); };
+    const tm = setTimeout(() => { done(); no(new Error('連不到 is.gd，請檢查網路後再試一次')); }, 15000);
+    window[cb] = r => { done(); r && r.shorturl ? ok(r.shorturl) : no(new Error(r?.errormessage || '縮短失敗')); };
+    s.onerror = () => { done(); no(new Error('連不到 is.gd，請檢查網路後再試一次')); };
+    s.src = 'https://is.gd/create.php?format=json&callback=' + cb + '&url=' + encodeURIComponent(url) + (alias ? '&shorturl=' + encodeURIComponent(alias) : '');
+    document.head.append(s);
+  });
 }
-$('#tabFmt').addEventListener('click', () => ctab(false, true));
-$('#tabCv').addEventListener('click', () => ctab(true, true));
+const zh = e => {
+  const m = e.message || '';
+  if (/already exists|taken/i.test(m)) return '這個自訂名字已經有人用了，請換一個';
+  if (/invalid|not valid/i.test(m) && /short/i.test(m)) return '自訂名字只能用英文、數字、底線，5–30 個字';
+  if (/invalid|not valid|valid url/i.test(m)) return '這個網址看起來不對，請確認是完整的網址（https:// 開頭）';
+  if (/blacklist|blocked|spam/i.test(m)) return 'is.gd 不接受這個網址';
+  if (/rate|limit|too many/i.test(m)) return '短時間內縮短太多次，請等一分鐘再試';
+  return m;
+};
+function copy(text, btn) {
+  const fin = () => { btn.textContent = '已複製'; setTimeout(() => btn.textContent = '複製', 1500); };
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(fin, () => { prompt('複製這個網址：', text); });
+  else prompt('複製這個網址：', text);
+}
+function render(fresh) {
+  const L = hist(), ul = $('#ulist'); ul.textContent = ''; $('#uempty').hidden = L.length > 0;
+  for (const [i, h] of L.entries()) {
+    const li = document.createElement('li'); if (i === 0 && fresh) li.className = 'new';
+    const a = document.createElement('a'); a.className = 's'; a.href = h.s; a.target = '_blank'; a.rel = 'noopener'; a.textContent = h.s.replace(/^https?:\/\//, '');
+    const c = document.createElement('button'); c.type = 'button'; c.textContent = '複製'; c.onclick = () => copy(h.s, c);
+    const d = document.createElement('button'); d.type = 'button'; d.textContent = '從清單移除'; d.onclick = () => { localStorage.setItem(KEY, JSON.stringify(hist().filter(x => x.s !== h.s))); render(); };
+    const l = document.createElement('span'); l.className = 'l'; l.textContent = '→ ' + h.u;
+    li.append(a, c, d, l); ul.append(li);
+  }
+}
+$('#uform').addEventListener('submit', async e => {
+  e.preventDefault();
+  let url = $('#uin').value.trim(); const alias = $('#ualias').value.trim();
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = 'https://' + url;
+  try { if (!/\./.test(new URL(url).hostname)) throw 0; } catch (x) { return msg('這個網址看起來不對，請確認是完整的網址（https:// 開頭）', true); }
+  if (alias && !/^[A-Za-z0-9_]{5,30}$/.test(alias)) return msg('自訂名字只能用英文、數字、底線，5–30 個字', true);
+  const b = $('#ugo'); b.disabled = true; msg('縮短中…');
+  try {
+    const s = await isgd(url, alias);
+    localStorage.setItem(KEY, JSON.stringify([{s, u: url, t: Date.now()}, ...hist().filter(x => x.s !== s)].slice(0, 100)));
+    render(true); $('#uin').value = ''; $('#ualias').value = '';
+    msg('完成：' + s.replace(/^https?:\/\//, '') + '（已加到下面的清單，按「複製」就能貼上）');
+  } catch (err) { msg(zh(err), true); }
+  b.disabled = false;
+});
+render();
+}
+
+// ---------- 分頁切換 ----------
+// 分頁：fmt 格式統一、cv 檔案互轉、url 縮短網址
+const TABS = [['fmt', 'Fmt', '', '格式化＆轉檔'], ['cv', 'Cv', '#convert', '檔案互轉｜格式化＆轉檔'], ['url', 'Url', '#short', '縮短網址｜格式化＆轉檔']];
+function ctab(m, push) {
+  if (m === true) m = 'cv'; else if (m === false) m = 'fmt';
+  for (const [k, id] of TABS) { const on = k === m; $('#tab' + id).setAttribute('aria-selected', String(on)); $('#h' + id).hidden = !on; $('#pg' + id).hidden = !on; }
+  $('#help').hidden = m !== 'fmt';
+  const T = TABS.find(x => x[0] === m);
+  document.title = T[3];
+  if (push) try { history.replaceState(null, '', T[2] || location.pathname + location.search); } catch (e) {}
+}
+for (const [k, id] of TABS) $('#tab' + id).addEventListener('click', () => ctab(k, true));
 $('.tabs').addEventListener('keydown', e => {
   if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-  const cv = $('#tabCv').getAttribute('aria-selected') !== 'true';
-  ctab(cv, true); (cv ? $('#tabCv') : $('#tabFmt')).focus();
+  const i = TABS.findIndex(([, id]) => $('#tab' + id).getAttribute('aria-selected') === 'true');
+  const n = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+  ctab(n[0], true); $('#tab' + n[1]).focus();
 });
-if (location.hash === '#convert') ctab(true, false);
+if (location.hash === '#convert') ctab('cv', false);
+else if (location.hash === '#short') ctab('url', false);
 $('#cpick').addEventListener('change', e => { cvAdd([...e.target.files]); e.target.value = ''; });
 const cdrop = $('#cdrop');
 ['dragenter', 'dragover'].forEach(t => cdrop.addEventListener(t, e => { e.preventDefault(); cdrop.classList.add('on'); }));

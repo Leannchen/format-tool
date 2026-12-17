@@ -3668,20 +3668,34 @@ async function cvMedia(c, o, prog, stat) {
 {
 const KEY = 'fmtShort', hist = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
 const msg = (s, err) => { const m = $('#umsg'); m.textContent = s; m.classList.toggle('err', !!err); };
-async function shorten(url, alias) {
-  let r;
-  try { r = await fetch('https://da.gd/s?url=' + encodeURIComponent(url) + (alias ? '&shorturl=' + encodeURIComponent(alias) : '')); }
-  catch (e) { throw new Error('連不到縮網址服務，請檢查網路後再試一次'); }
+// 先用 da.gd，不行就自動換 spoo.me（兩個點了都直接打開網頁）
+async function dagd(url, alias) {
+  const r = await fetch('https://da.gd/s?url=' + encodeURIComponent(url) + (alias ? '&shorturl=' + encodeURIComponent(alias) : ''));
   const txt = (await r.text()).trim();
   if (r.ok && /^https?:\/\//.test(txt)) return txt;
-  throw new Error(txt || '縮短失敗');
+  throw new Error(txt || 'da.gd ' + r.status);
+}
+async function spoo(url, alias) {
+  const r = await fetch('https://spoo.me/', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json'}, body: 'url=' + encodeURIComponent(url) + (alias ? '&alias=' + encodeURIComponent(alias) : '')});
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.ok && j.short_url) return j.short_url.replace(/^http:/, 'https:');
+  throw new Error(j.UrlError || j.AliasError || j.error || j.message || 'spoo.me ' + r.status);
+}
+async function shorten(url, alias) {
+  const errs = [];
+  for (const f of [dagd, spoo]) {
+    try { return await f(url, alias); }
+    catch (e) { console.warn('縮短失敗', f.name, e); errs.push(e); if (alias && /taken|exists|already/i.test(e.message)) throw e; }
+  }
+  if (errs.every(e => e instanceof TypeError)) throw new Error('連不到縮網址服務，請檢查網路後再試一次（如果是在 Claude 裡打開，請改用網站 leannchen.github.io/format-tool）');
+  throw errs.find(e => !(e instanceof TypeError)) || errs[0];
 }
 const zh = e => {
   const m = e.message || '';
-  if (/taken/i.test(m)) return '這個自訂名字已經有人用了，請換一個';
-  if (/invalid char/i.test(m)) return '自訂名字只能用英文、數字、底線（_）、減號（-），最多 10 個字';
-  if (/url|valid/i.test(m)) return '這個網址看起來不對，請確認是完整的網址（https:// 開頭）';
-  return m;
+  if (/taken|exists|already/i.test(m)) return '這個自訂名字已經有人用了，請換一個';
+  if (/invalid char|alias/i.test(m)) return '自訂名字只能用英文、數字、底線（_）、減號（-），最多 10 個字';
+  if (/[一-鿿]/.test(m)) return m;
+  return '縮短失敗：' + m + '。請稍等一下再試，或聯絡網站管理者';
 };
 function copy(text, btn) {
   const fin = () => { btn.textContent = '已複製'; setTimeout(() => btn.textContent = '複製', 1500); };

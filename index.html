@@ -186,17 +186,17 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 #ulist li.new{border-color:var(--org);box-shadow:0 0 0 2px var(--org) inset}
 
 /* ===== 文青・簡潔風：米白紙、墨色字、細線、一個低彩度的灰綠 ===== */
-:root{--bg:light-dark(#f8f6f1,#1b1a18);--ink:light-dark(#2b2925,#ebe6dc);--mute:light-dark(#8b857a,#9d978b);--line:light-dark(#e2ddd2,#3a3732);--soft:light-dark(#f1ede4,#242220);--org:light-dark(#5e6b55,#a9b89c);--deep:light-dark(#2b2925,#ebe6dc);--sky:light-dark(#b9b2a3,#6d675c);--paper:light-dark(#fffdf8,#232120);--serif:"Noto Serif TC","Songti TC","PMingLiU",serif}
+:root{--bg:light-dark(#f3ebe1,#2a231e);--ink:light-dark(#4a3a2f,#efe4d6);--mute:light-dark(#9a8676,#b5a493);--line:light-dark(#e0d2c1,#4a3f36);--soft:light-dark(#ece1d3,#332a24);--org:light-dark(#8f6e52,#d2b394);--deep:light-dark(#4a3a2f,#efe4d6);--sky:light-dark(#c9b29a,#7d6a58);--paper:light-dark(#fbf6ef,#342c26);--serif:"Noto Serif TC","Songti TC","PMingLiU",serif}
 body{font:16px/1.75 var(--serif);letter-spacing:.02em;background:var(--bg)}
 header{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line)}
 header.band{padding-block:clamp(32px,6vw,72px) clamp(24px,4vw,40px)}
 h1{font:400 clamp(30px,4.6vw,44px)/1.2 var(--serif);letter-spacing:.12em;margin:0 0 18px}
-h1::after{content:"";display:block;width:36px;height:1px;background:var(--ink);margin-top:18px}
+h1::after{content:"";display:block;width:36px;height:2px;background:var(--org);margin-top:18px}
 h2{font:400 20px/1.4 var(--serif);letter-spacing:.1em;margin:0 0 18px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 header p{font-size:16px;color:var(--mute);max-width:56ch}
 .tabs{gap:28px;margin:0 0 28px;border-bottom:1px solid var(--line)}
 .tabs button,.tabs button[aria-selected=true]{background:none;border:0;border-radius:0;color:var(--mute);padding:6px 0 10px;margin-bottom:-1px;font-weight:400;font-size:16px;letter-spacing:.12em;min-height:40px}
-.tabs button[aria-selected=true]{color:var(--ink);border-bottom:1px solid var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom:2px solid var(--org)}
 .tabs button:hover{color:var(--ink)}
 #drop,#cdrop{border:1px dashed var(--sky);border-radius:2px;background:var(--paper);font-weight:400;font-size:17px;letter-spacing:.08em;min-height:170px;transition:border-color .2s}
 #drop:hover,#cdrop:hover,#drop.on,#cdrop.on{border-color:var(--ink);background:var(--paper)}
@@ -204,8 +204,8 @@ header p{font-size:16px;color:var(--mute);max-width:56ch}
 #drop:focus-within,#cdrop:focus-within{outline:1px solid var(--ink);outline-offset:4px}
 button{font-family:var(--serif);font-weight:400;letter-spacing:.06em;border-radius:2px;border:1px solid var(--line);background:var(--paper);color:var(--ink);transition:border-color .2s,background .2s}
 button:hover:not(:disabled){border-color:var(--ink)}
-button.go,.tip button.go{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-button.go:hover:not(:disabled){background:var(--org);border-color:var(--org)}
+button.go,.tip button.go{background:var(--org);border-color:var(--org);color:#fffaf3}
+button.go:hover:not(:disabled){background:var(--ink);border-color:var(--ink)}
 #help{background:transparent;border:1px solid var(--line);color:var(--mute)}
 #help:hover{color:var(--ink)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
@@ -222,10 +222,10 @@ label.f,.m4 label,.m3 label,.bld,#clist .cset label{font-weight:400;letter-spaci
 #list .txp select{width:auto;display:inline-block;margin-top:0;min-height:38px}
 #list .txp b{font-weight:400;letter-spacing:.08em}
 #msg,#list .err,#clist .err{color:#9a4a3a}
-.sheet{box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(60,50,30,.06)}
+.sheet{box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(90,60,30,.08)}
 .ori{border-radius:2px}
 .ori button{font-weight:400}
-.ori button[aria-pressed=true],:root[data-theme=dark] .ori button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ori button[aria-pressed=true],:root[data-theme=dark] .ori button[aria-pressed=true]{background:var(--org);color:#fffaf3}
 .ori span{font-weight:400}
 .book{border:1px solid var(--line);border-radius:2px;background:var(--paper)}
 .book p{font-weight:400}
@@ -238,15 +238,15 @@ label.f,.m4 label,.m3 label,.bld,#clist .cset label{font-weight:400;letter-spaci
 #ulist li.new{border-color:var(--org);box-shadow:none}
 #umsg.err{color:#9a4a3a}
 a{color:var(--org);text-underline-offset:3px}
-#vbar,#ebar{background:#2b2925;color:#ebe6dc;font-family:var(--serif)}
-#vbar button,#ecancel{background:#ebe6dc;color:#2b2925;border-radius:2px}
-#viewer{background:#3a3733}
-#editor{background:#4a4640}
+#vbar,#ebar{background:#4a3a2f;color:#f3ebe1;font-family:var(--serif)}
+#vbar button,#ecancel{background:#f3ebe1;color:#4a3a2f;border-radius:2px}
+#viewer{background:#5a4a3e}
+#editor{background:#6b5949}
 .spot{border-radius:2px;outline:1px solid #fff}
-.tip{border-radius:2px;font-family:var(--serif);background:#fffdf8;color:#2b2925}
+.tip{border-radius:2px;font-family:var(--serif);background:#fbf6ef;color:#4a3a2f}
 .tip h3{font:400 20px/1.4 var(--serif);letter-spacing:.08em}
-.tip button{background:#fffdf8;color:#2b2925;border-color:#e2ddd2}
-.tip .cnt,#tSkip{color:#8b857a}
+.tip button{background:#fbf6ef;color:#4a3a2f;border-color:#e0d2c1}
+.tip .cnt,#tSkip{color:#9a8676}
 </style>
 </head>
 <body>
@@ -3754,7 +3754,7 @@ async function cvMedia(c, o, prog, stat) {
 }
 
 // ---------- 自動更新：瀏覽器存著舊版時，抓最新版比對，不同就重新載入 ----------
-const APPV = '20261217f';
+const APPV = '20261217g';
 if (/github\.io$/.test(location.hostname)) fetch(location.pathname + '?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(s => {
   const m = s.match(/const APPV = '([^']+)'/);
   if (m && m[1] !== APPV && sessionStorage.getItem('fmtReload') !== m[1]) { sessionStorage.setItem('fmtReload', m[1]); location.reload(); }

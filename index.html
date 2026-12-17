@@ -3664,6 +3664,13 @@ async function cvMedia(c, o, prog, stat) {
   }
 }
 
+// ---------- 自動更新：瀏覽器存著舊版時，抓最新版比對，不同就重新載入 ----------
+const APPV = '20261217c';
+if (/github\.io$/.test(location.hostname)) fetch(location.pathname + '?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(s => {
+  const m = s.match(/const APPV = '([^']+)'/);
+  if (m && m[1] !== APPV && sessionStorage.getItem('fmtReload') !== m[1]) { sessionStorage.setItem('fmtReload', m[1]); location.reload(); }
+}).catch(() => {});
+
 // ---------- 縮短網址（da.gd：點了直接到網頁，不會先出現警告頁） ----------
 {
 const KEY = 'fmtShort', hist = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };

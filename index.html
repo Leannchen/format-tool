@@ -61,6 +61,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #list button{min-height:40px;padding:6px 12px;font-size:14px}
 #list .one{display:flex;align-items:center;gap:6px;min-height:40px;font-size:14px;font-weight:600;cursor:pointer;flex:none}
 #list .one input{width:20px;height:20px;accent-color:var(--org)}
+#list .txp{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#fbf6ea;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#list .txp label{display:flex;align-items:center;gap:6px;font-size:14px}
+#list .txp select{font-size:15px;padding:4px 6px}
+#list .txp small{flex:1 1 100%;color:var(--mute)}
 #list .err{color:var(--org);font-size:14px;flex-basis:100%}
 #viewer{position:fixed;inset:0;z-index:60;background:#262320;display:flex;flex-direction:column}
 #viewer[hidden]{display:none}
@@ -203,8 +207,8 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 <form id="uform" autocomplete="off">
 <label for="uin">要縮短的網址</label>
 <input type="text" id="uin" required placeholder="https://…" inputmode="url">
-<label for="ualias">自訂名字（可以不填，只能用英文、數字、_、-，最多 10 個字）</label>
-<div class="urow"><span>da.gd/</span><input type="text" id="ualias" maxlength="10" placeholder="例如 course26"></div>
+<label for="ualias">自訂名字（可以不填，只能用英文、數字、_、-，3–15 個字）</label>
+<div class="urow"><span>spoo.me/</span><input type="text" id="ualias" maxlength="15" placeholder="例如 course2026"></div>
 <button type="submit" class="go" id="ugo">縮短</button>
 </form>
 <p id="umsg" role="status"></p>
@@ -295,7 +299,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 <h2>縮短過的網址</h2>
 <ul id="ulist"></ul>
 <p class="empty" id="uempty">還沒有縮短過網址。</p>
-<p class="note"><b>小提醒：</b>短網址由 da.gd 免費提供，點了會直接打開原本的網頁。網址會送到 da.gd 產生，任何拿到短網址的人都打得開，請不要縮短含有密碼或個人資料的網址。短網址做好就不能修改或刪除。上面的清單只存在這台裝置的瀏覽器裡。</p>
+<p class="note"><b>小提醒：</b>短網址由 da.gd 和 spoo.me 免費提供，點了會直接打開原本的網頁。網址會送到這兩個網站產生，任何拿到短網址的人都打得開，請不要縮短含有密碼或個人資料的網址。短網址做好就不能修改或刪除。上面的清單只存在這台裝置的瀏覽器裡。</p>
 </div></main>
 <div id="cstage" aria-hidden="true"></div>
 <div id="editor" hidden role="dialog" aria-modal="true" aria-labelledby="etitle"><div id="ebar"><b id="etitle">改字</b><span id="ehint"></span><button type="button" id="ecancel">取消</button><button type="button" class="go" id="esave">儲存修改</button></div><div id="epages"></div></div>
@@ -963,6 +967,14 @@ async function flow(it, o) {
   if (!out.length) throw new Error('empty');
   return out;
 }
+// 每個檔案可以有自己的字級：空的 = 跟上面的設定，keep = 照原檔
+const TXK = ['fsH1', 'fsH2', 'fsB'], TXSZ = ["8", "9", "10", "10.5", "11", "12", "13", "14", "15", "16", "18", "20", "22", "24", "26", "28", "32"];
+function ox(o, it) {
+  if (!it?.tx) return o;
+  const r = {...o};
+  for (const k of TXK) { const v = it.tx[k]; if (v === 'keep') r[k] = ''; else if (v) r[k] = v; }
+  return r;
+}
 const sizeOn = o => !!(parseFloat(o.fsH1) || parseFloat(o.fsH2) || parseFloat(o.fsB));
 
 // 把一頁的內容轉 r 度（順時針）：圖片類記住原本寬高，PDF 頁直接加到頁面旋轉角度
@@ -1338,7 +1350,7 @@ async function build() {
     const all = [];
     for (const it of live) {
       $('#stat').textContent = '處理中：' + it.file.name;
-      try { await pdfMode(it, o); await load(it); it.us = await units(it, o); all.push(...it.us); }
+      try { const oi = ox(o, it); await pdfMode(it, oi); await load(it); it.us = await units(it, oi); all.push(...it.us); }
       catch (e) {
         it.err = e.message === 'empty' ? '這個檔案裡沒有可以排版的內容' : /程式庫/.test(e.message) ? e.message : '讀不到這個檔案（可能有密碼保護或格式不支援）';
         console.error(e);
@@ -1419,11 +1431,17 @@ async function render(o) {
       (it.parts || it.kind === 'pdf' ? `<label class="one"><input type="checkbox" data-a="one" ${it.one ? 'checked' : ''}>照原檔分頁，不跨頁</label>` : '')) +
     `<button data-a="up" ${k ? '' : 'disabled'} aria-label="往前移">上移</button><button data-a="down" ${k < items.length - 1 ? '' : 'disabled'} aria-label="往後移">下移</button>` +
     (it.edited ? '<span class="pg">（已改字）</span>' : '') +
+    (it.err || it.kind === 'img' ? '' : `<button data-a="tx" aria-expanded="${!!it.txOpen}">${it.tx && TXK.some(k => it.tx[k]) ? '字級（已設定）' : '字級'}</button>`) +
     (it.err || it.kind === 'img' ? '' : `<button data-a="edit">改字</button>`) +
     (it.err ? '' : `<button data-a="dl" ${dl && it.out ? '' : 'disabled'}>PDF</button>` +
       (it.kind === 'docx' ? `<button data-a="word" ${dl ? '' : 'disabled'}>Word</button>` : '') +
       (it.kind === 'xlsx' && /\.xls[xm]$/i.test(it.file.name) ? `<button data-a="excel" ${dl ? '' : 'disabled'}>Excel</button>` : '')) +
-    `<button data-a="rm">移除</button></li>`).join('');
+    `<button data-a="rm">移除</button>` +
+    (it.txOpen && !it.err && it.kind !== 'img' ? `<div class="txp"><b>這個檔案的字級</b>` +
+      [['fsH1', '大標'], ['fsH2', '中標'], ['fsB', '內文']].map(([k, n]) => `<label>${n}<select data-tx="${k}">` +
+        [['', '跟上面設定'], ['keep', '照原檔']].concat(TXSZ.map(v => [v, v + ' pt'])).map(([v, l]) => `<option value="${v}" ${(it.tx?.[k] || '') === v ? 'selected' : ''}>${l}</option>`).join('') + `</select></label>`).join('') +
+      `<small>只改這個檔案。例如 Word 的字太大，就把這裡的內文選小一點；PDF、Excel 照樣用上面的設定。</small></div>` : '') +
+    `</li>`).join('');
   $('#dlAll').disabled = $('#dlWord').disabled = $('#dlWordImg').disabled = $('#dlBook').disabled = !(dl && merged);
   $('#vAll').disabled = $('#vBook').disabled = !merged;
   if (!merged) {
@@ -1933,7 +1951,8 @@ async function pdfPageWord(pg, m, addImg) {
   const sect = `<w:sectPr><w:pgSz w:w="${Math.round(S.W * 20)}" w:h="${Math.round(S.H * 20)}"${land ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${Math.round(m.t * 20)}" w:right="${Math.round(m.r * 20)}" w:bottom="${Math.round(mb * 20)}" w:left="${Math.round(m.l * 20)}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>`;
   return {xml, sect, endsTbl: lastTbl, tables: tables.length};
 }
-async function mergeWord(o) {
+async function mergeWord(o0) {
+  let o = o0;
   await need('zip');
   const live = items.filter(it => !it.err && it.us);
   const out = new JSZip(), rels = [], styles = [], absN = [], nums = [], blocks = [], exts = new Set();
@@ -1941,6 +1960,7 @@ async function mergeWord(o) {
   const addRel = (type, target, ext) => { const id = 'rIdM' + (++C.rid); rels.push(`<Relationship Id="${id}" Type="${RT}${type}" Target="${esc(target)}"${ext ? ' TargetMode="External"' : ''}/>`); return id; };
   for (let k = 0; k < live.length; k++) {
     const it = live[k];
+    o = ox(o0, it); // 這個檔案自己的字級
     $('#stat').textContent = `製作可編輯 Word：${it.file.name}`;
     if (it.kind === 'docx') {
       const z = await JSZip.loadAsync(await it.file.arrayBuffer());
@@ -2348,7 +2368,7 @@ function lockBook(x) {
 async function editable(it, a) {
   try {
     await need('zip');
-    const o = opts(), zip = await JSZip.loadAsync(await it.file.arrayBuffer());
+    const o = ox(opts(), it), zip = await JSZip.loadAsync(await it.file.arrayBuffer());
     const re = a === 'word' ? /^word\/(document|styles|numbering|footnotes|endnotes|header\d*|footer\d*)\.xml$/ : /^xl\/(worksheets\/[^/]+|styles|workbook)\.xml$/;
     const name = (FONTS[o.font] || FONTS.ming).office;
     const sf = a === 'word' && zip.file('word/styles.xml');
@@ -2427,6 +2447,11 @@ $('#grid').addEventListener('click', e => {
   build();
 });
 $('#list').addEventListener('change', e => {
+  if (e.target.dataset.tx) {
+    const it = items.find(it => it.id == e.target.closest('li').dataset.id);
+    if (it) { it.tx = {...(it.tx || {}), [e.target.dataset.tx]: e.target.value}; build(); }
+    return;
+  }
   if (e.target.dataset.a !== 'one') return;
   const it = items.find(it => it.id == e.target.closest('li').dataset.id);
   if (it) { it.one = e.target.checked; build(); }
@@ -2438,6 +2463,7 @@ $('#list').addEventListener('click', e => {
   if (a === 'rm') { it.box?.remove(); items.splice(k, 1); }
   else if (a === 'word' || a === 'excel') return editable(it, a);
   else if (a === 'edit') return openEdit(it);
+  else if (a === 'tx') { it.txOpen = !it.txOpen; return render(opts()); }
   else if (a === 'up' && k > 0) items.splice(k - 1, 0, items.splice(k, 1)[0]);
   else if (a === 'down' && k < items.length - 1) items.splice(k + 1, 0, items.splice(k, 1)[0]);
   else if (a === 'dl') return save(base(it) + '（格式統一）.pdf', it.out);
@@ -3665,7 +3691,7 @@ async function cvMedia(c, o, prog, stat) {
 }
 
 // ---------- 自動更新：瀏覽器存著舊版時，抓最新版比對，不同就重新載入 ----------
-const APPV = '20261217c';
+const APPV = '20261217e';
 if (/github\.io$/.test(location.hostname)) fetch(location.pathname + '?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(s => {
   const m = s.match(/const APPV = '([^']+)'/);
   if (m && m[1] !== APPV && sessionStorage.getItem('fmtReload') !== m[1]) { sessionStorage.setItem('fmtReload', m[1]); location.reload(); }
@@ -3690,7 +3716,8 @@ async function spoo(url, alias) {
 }
 async function shorten(url, alias) {
   const errs = [];
-  for (const f of [dagd, spoo]) {
+  // 自訂名字用 spoo.me（da.gd 的自訂名字做得出來但打不開）；沒有自訂名字先用 da.gd
+  for (const f of alias ? [spoo] : [dagd, spoo]) {
     try { return await f(url, alias); }
     catch (e) { console.warn('縮短失敗', f.name, e); errs.push(e); if (alias && /taken|exists|already/i.test(e.message)) throw e; }
   }
@@ -3700,7 +3727,7 @@ async function shorten(url, alias) {
 const zh = e => {
   const m = e.message || '';
   if (/taken|exists|already/i.test(m)) return '這個自訂名字已經有人用了，請換一個';
-  if (/invalid char|alias/i.test(m)) return '自訂名字只能用英文、數字、底線（_）、減號（-），最多 10 個字';
+  if (/invalid char|alias/i.test(m)) return '自訂名字只能用英文、數字、底線（_）、減號（-），最多 15 個字';
   if (/[一-鿿]/.test(m)) return m;
   return '縮短失敗：' + m + '。請稍等一下再試，或聯絡網站管理者';
 };
@@ -3725,7 +3752,7 @@ $('#uform').addEventListener('submit', async e => {
   let url = $('#uin').value.trim(); const alias = $('#ualias').value.trim();
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = 'https://' + url;
   try { if (!/\./.test(new URL(url).hostname)) throw 0; } catch (x) { return msg('這個網址看起來不對，請確認是完整的網址（https:// 開頭）', true); }
-  if (alias && !/^[A-Za-z0-9_-]{1,10}$/.test(alias)) return msg('自訂名字只能用英文、數字、底線（_）、減號（-），最多 10 個字', true);
+  if (alias && !/^[A-Za-z0-9_-]{3,15}$/.test(alias)) return msg('自訂名字只能用英文、數字、底線（_）、減號（-），3–15 個字', true);
   const b = $('#ugo'); b.disabled = true; msg('縮短中…');
   try {
     const s = await shorten(url, alias);

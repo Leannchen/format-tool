@@ -176,7 +176,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 .empty{border:1px dashed var(--line);border-radius:12px;padding:28px;color:var(--mute);text-align:center}
 #uform{display:grid;gap:8px;max-width:640px}
 #uform input{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;width:100%;box-sizing:border-box}
-.urow{display:flex;align-items:center;gap:6px}.urow span{color:var(--mute)}
+.urow{display:flex;align-items:center;gap:6px}.urow span{color:var(--mute);flex:none;white-space:nowrap}
 #ugo{justify-self:start;padding:10px 28px;font-size:16px}
 #umsg{min-height:1.5em}#umsg.err{color:#b3261e}
 #ulist{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:10px}
@@ -184,6 +184,69 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 #ulist a.s{font-size:18px;font-weight:700;word-break:break-all}
 #ulist .l{flex:1 1 100%;color:var(--mute);font-size:13px;word-break:break-all;order:3}
 #ulist li.new{border-color:var(--org);box-shadow:0 0 0 2px var(--org) inset}
+
+/* ===== 文青・簡潔風：米白紙、墨色字、細線、一個低彩度的灰綠 ===== */
+:root{--bg:light-dark(#f8f6f1,#1b1a18);--ink:light-dark(#2b2925,#ebe6dc);--mute:light-dark(#8b857a,#9d978b);--line:light-dark(#e2ddd2,#3a3732);--soft:light-dark(#f1ede4,#242220);--org:light-dark(#5e6b55,#a9b89c);--deep:light-dark(#2b2925,#ebe6dc);--sky:light-dark(#b9b2a3,#6d675c);--paper:light-dark(#fffdf8,#232120);--serif:"Noto Serif TC","Songti TC","PMingLiU",serif}
+body{font:16px/1.75 var(--serif);letter-spacing:.02em;background:var(--bg)}
+header{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line)}
+header.band{padding-block:clamp(32px,6vw,72px) clamp(24px,4vw,40px)}
+h1{font:400 clamp(30px,4.6vw,44px)/1.2 var(--serif);letter-spacing:.12em;margin:0 0 18px}
+h1::after{content:"";display:block;width:36px;height:1px;background:var(--ink);margin-top:18px}
+h2{font:400 20px/1.4 var(--serif);letter-spacing:.1em;margin:0 0 18px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+header p{font-size:16px;color:var(--mute);max-width:56ch}
+.tabs{gap:28px;margin:0 0 28px;border-bottom:1px solid var(--line)}
+.tabs button,.tabs button[aria-selected=true]{background:none;border:0;border-radius:0;color:var(--mute);padding:6px 0 10px;margin-bottom:-1px;font-weight:400;font-size:16px;letter-spacing:.12em;min-height:40px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom:1px solid var(--ink)}
+.tabs button:hover{color:var(--ink)}
+#drop,#cdrop{border:1px dashed var(--sky);border-radius:2px;background:var(--paper);font-weight:400;font-size:17px;letter-spacing:.08em;min-height:170px;transition:border-color .2s}
+#drop:hover,#cdrop:hover,#drop.on,#cdrop.on{border-color:var(--ink);background:var(--paper)}
+#drop small,#cdrop small{color:var(--mute);font-size:14px;letter-spacing:.02em}
+#drop:focus-within,#cdrop:focus-within{outline:1px solid var(--ink);outline-offset:4px}
+button{font-family:var(--serif);font-weight:400;letter-spacing:.06em;border-radius:2px;border:1px solid var(--line);background:var(--paper);color:var(--ink);transition:border-color .2s,background .2s}
+button:hover:not(:disabled){border-color:var(--ink)}
+button.go,.tip button.go{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button.go:hover:not(:disabled){background:var(--org);border-color:var(--org)}
+#help{background:transparent;border:1px solid var(--line);color:var(--mute)}
+#help:hover{color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
+select,input[type=number],input[type=text],#uform input{font-family:var(--serif);border-radius:2px;border:1px solid var(--line);background:var(--paper)}
+label.f,.m4 label,.m3 label,.bld,#clist .cset label{font-weight:400;letter-spacing:.04em}
+.bld input,.chk input,#list .one input{accent-color:var(--org)}
+#list .one{font-weight:400}
+.note{background:transparent;border-left:1px solid var(--sky);border-radius:0;padding:4px 0 4px 16px;line-height:1.8}
+.note b{font-weight:700}
+.hint{color:var(--mute);line-height:1.7}
+#list li{padding:12px 0}
+#list .txp{background:var(--paper);border-radius:2px}
+#list .txp label{white-space:nowrap}
+#list .txp select{width:auto;display:inline-block;margin-top:0;min-height:38px}
+#list .txp b{font-weight:400;letter-spacing:.08em}
+#msg,#list .err,#clist .err{color:#9a4a3a}
+.sheet{box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(60,50,30,.06)}
+.ori{border-radius:2px}
+.ori button{font-weight:400}
+.ori button[aria-pressed=true],:root[data-theme=dark] .ori button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ori span{font-weight:400}
+.book{border:1px solid var(--line);border-radius:2px;background:var(--paper)}
+.book p{font-weight:400}
+.empty{border-radius:2px;border-color:var(--line);background:var(--paper);letter-spacing:.06em}
+#clist li.cv{border-radius:2px;background:var(--paper)}
+.fmts li{background:var(--paper);border:1px solid var(--line);border-radius:2px;line-height:1.7}
+.fmts b{font-weight:700;letter-spacing:.08em}
+#ulist li{border-radius:2px;background:var(--paper)}
+#ulist a.s{font-weight:400;color:var(--ink);letter-spacing:.04em}
+#ulist li.new{border-color:var(--org);box-shadow:none}
+#umsg.err{color:#9a4a3a}
+a{color:var(--org);text-underline-offset:3px}
+#vbar,#ebar{background:#2b2925;color:#ebe6dc;font-family:var(--serif)}
+#vbar button,#ecancel{background:#ebe6dc;color:#2b2925;border-radius:2px}
+#viewer{background:#3a3733}
+#editor{background:#4a4640}
+.spot{border-radius:2px;outline:1px solid #fff}
+.tip{border-radius:2px;font-family:var(--serif);background:#fffdf8;color:#2b2925}
+.tip h3{font:400 20px/1.4 var(--serif);letter-spacing:.08em}
+.tip button{background:#fffdf8;color:#2b2925;border-color:#e2ddd2}
+.tip .cnt,#tSkip{color:#8b857a}
 </style>
 </head>
 <body>
@@ -3691,7 +3754,7 @@ async function cvMedia(c, o, prog, stat) {
 }
 
 // ---------- 自動更新：瀏覽器存著舊版時，抓最新版比對，不同就重新載入 ----------
-const APPV = '20261217e';
+const APPV = '20261217f';
 if (/github\.io$/.test(location.hostname)) fetch(location.pathname + '?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(s => {
   const m = s.match(/const APPV = '([^']+)'/);
   if (m && m[1] !== APPV && sessionStorage.getItem('fmtReload') !== m[1]) { sessionStorage.setItem('fmtReload', m[1]); location.reload(); }

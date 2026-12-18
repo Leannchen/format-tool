@@ -119,6 +119,20 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywher
 #stage .xl{display:table;background:#fff;margin-bottom:40px}
 #stage .xl table{border-collapse:collapse;font-size:13px;line-height:1.4}
 #stage .xl td{border:1px solid #888;padding:3px 6px;white-space:nowrap;vertical-align:top}
+#stage .xnotes{padding:24px 28px;background:#fff;color:#000;font-size:15px;line-height:1.6}
+#stage .xnotes .xnh{font-weight:700;font-size:17px;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid #999}
+#stage .xnotes ol{list-style:none;margin:0;padding:0;columns:2;column-gap:36px}
+#stage .xnotes li{break-inside:avoid;margin:0 0 8px;padding-left:2.2em;text-indent:-2.2em}
+#stage .xnotes li b{display:inline-block;min-width:2.2em;text-indent:0;color:#b3261e}
+#stage .xnotes .xnl{font-weight:700;margin-right:.6em}
+#stage .xl sup.xn{font-size:11px;line-height:0;color:#b3261e;font-weight:700;margin-left:1px;vertical-align:super}
+#cstage .xnotes{padding:24px 28px;background:#fff;color:#000;font-size:15px;line-height:1.6}
+#cstage .xnotes .xnh{font-weight:700;font-size:17px;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid #999}
+#cstage .xnotes ol{list-style:none;margin:0;padding:0;columns:2;column-gap:36px}
+#cstage .xnotes li{break-inside:avoid;margin:0 0 8px;padding-left:2.2em;text-indent:-2.2em}
+#cstage .xnotes li b{display:inline-block;min-width:2.2em;text-indent:0;color:#b3261e}
+#cstage .xnotes .xnl{font-weight:700;margin-right:.6em}
+#cstage .xl sup.xn{font-size:11px;line-height:0;color:#b3261e;font-weight:700;margin-left:1px;vertical-align:super}
 #stage .xl.xb td{border:0}
 #stage .xl.xw td{overflow:hidden;padding:1px 3px;line-height:1.25}
 #stage .eqc table.eq{table-layout:fixed!important;width:100%!important;margin-left:0!important;margin-right:0!important}
@@ -514,6 +528,20 @@ function sheetParts(wb, info, box, only) {
         csegs.push([c0, R.e.c]);
       }
     }
+    // 註解：照列、欄的順序編號；每一頁表格後面接一頁「註解」，像 Excel 的「列印註解：在工作表結尾」
+    const notes = si?.notes?.size ? [...si.notes.keys()].map(ad => [ad, XLSX.utils.decode_cell(ad)]).filter(([, d]) => d.r >= R.s.r && d.r <= R.e.r && d.c >= R.s.c && d.c <= R.e.c).sort((x, y) => R.e.c - R.s.c > R.e.r - R.s.r ? x[1].c - y[1].c || x[1].r - y[1].r : x[1].r - y[1].r || x[1].c - y[1].c) : []; // 寬的表（像年表）一欄一欄編號，照時間順序
+    const noteNo = new Map(notes.map(([ad], i) => [ad, i + 1]));
+    const txt = (r, c) => { const v = ws[XLSX.utils.encode_cell({r, c})]; return v && v.t !== 'z' ? String(v.w ?? v.v ?? '').trim() : ''; };
+    const label = (r, c) => {
+      // 欄的名字：同一欄最近的短字（例如年份）；列的名字：同一列左邊最近的字（含合併格）
+      let cl = '', rl = '';
+      for (let d = 1; d <= R.e.r - R.s.r && !cl; d++) for (const rr of [r + d, r - d]) { if (rr < R.s.r || rr > R.e.r) continue; const v = txt(rr, c); if (v && v.length <= 12 && !si.notes.has(XLSX.utils.encode_cell({r: rr, c}))) { cl = v; break; } }
+      for (let cc = c - 1; cc >= R.s.c && !rl; cc--) {
+        const v = txt(r, cc); if (v && v.length <= 12) { rl = v; break; }
+        const m = merges.find(m => m.s.c === cc && m.s.r <= r && m.e.r >= r); if (m) { const v2 = txt(m.s.r, m.s.c); if (v2 && v2.length <= 12) rl = v2; }
+      }
+      return [cl, rl].filter(Boolean).join('・');
+    };
     let k = 0;
     const total = segs.length * csegs.length;
     for (const [a, b] of segs) for (const [ca, cb] of csegs) {
@@ -549,12 +577,46 @@ function sheetParts(wb, info, box, only) {
         [...t.rows].forEach((tr, i) => { const h = si.rows[a + i]; if (h === 0) tr.style.display = 'none'; else if (h) tr.style.height = h * 4 / 3 + 'px'; });
         if (si.land != null) el.dataset.land = si.land ? '1' : '0';
       }
+      // 有註解的格子加上小編號
+      const here = [];
+      for (const td of t.querySelectorAll('td[id]')) { const ad = td.id.replace(/^xt-/, ''), n = noteNo.get(ad); if (n) { const sp = document.createElement('sup'); sp.className = 'xn'; sp.textContent = n; td.append(sp); here.push(ad); } }
       t.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
       el.append(t); box.append(el);
-      parts.push({el, name: total > 1 ? `${name}（第 ${++k} 頁）` : name});
+      const pname = total > 1 ? `${name}（第 ${++k} 頁）` : name;
+      parts.push({el, name: pname});
+      if (here.length) {
+        const ne = document.createElement('div');
+        ne.className = 'xl xnotes'; ne.style.width = Math.max(680, el.offsetWidth) + 'px';
+        if (el.dataset.land) ne.dataset.land = el.dataset.land;
+        const h = document.createElement('div'); h.className = 'xnh'; h.textContent = `${pname}　註解`; ne.append(h);
+        const ol = document.createElement('ol');
+        here.sort((x, y) => noteNo.get(x) - noteNo.get(y));
+        for (const ad of here) {
+          const d = XLSX.utils.decode_cell(ad), li = document.createElement('li'), b = document.createElement('b'), lb = label(d.r, d.c);
+          b.textContent = noteNo.get(ad); li.append(b);
+          if (lb) { const sp = document.createElement('span'); sp.className = 'xnl'; sp.textContent = lb; li.append(sp); }
+          li.append(document.createTextNode(si.notes.get(ad))); ol.append(li);
+        }
+        ne.append(ol); box.append(ne);
+        parts.push({el: ne, name: `${pname}（註解）`, notes: true});
+      }
     }
   }
   return parts;
+}
+// 註解文字整理：去掉 Excel 網頁版匯出的「======」「ID#…」，「名字 (日期)」變成「名字：」
+function noteText(lines) {
+  let who = '';
+  const out = [];
+  for (let l of lines) {
+    l = l.replace(/\s+/g, ' ').trim();
+    if (!l || /^=+$/.test(l) || /^ID#\S+$/.test(l)) continue;
+    const m = /^(.{1,20}?)\s*\(\d{4}-\d\d-\d\d[^)]*\)$/.exec(l);
+    if (m && !who && !out.length) { who = m[1]; continue; }
+    out.push(l);
+  }
+  const s = out.join(' ');
+  return s ? (who ? who + '：' : '') + s : '';
 }
 // 讀 ODS 的版面：和 xlInfo 一樣的格式（隱藏、列印範圍、分頁、欄寬列高、框線、底色、字）
 async function odsInfo(file) {
@@ -608,7 +670,7 @@ async function odsInfo(file) {
   for (const tb of cx.getElementsByTagNameNS(T, 'table')) {
     if (tb.parentNode.localName !== 'spreadsheet') continue;
     const tst = raw['table:' + ta(tb, 'style-name')]?.p || {};
-    const info = {hidden: tst.display === 'false', area: null, breaks: [], borders: null, bbox: null, cells: new Map(), cols: {}, rows: {}, land: null};
+    const info = {hidden: tst.display === 'false', area: null, breaks: [], borders: null, bbox: null, cells: new Map(), cols: {}, rows: {}, land: null, notes: new Map()};
     out[ta(tb, 'name')] = info;
     const pg = mp[tst['master-page-name']] || mp.Default || {}; if (pg.o) info.land = pg.o === 'landscape'; info.fit = !!pg.fit;
     const pr = ta(tb, 'print-ranges');
@@ -643,6 +705,8 @@ async function odsInfo(file) {
           if (n > 256 && !e.firstElementChild && !sn) { cc += n; continue; }
           for (let j = 0; j < Math.min(n, 1024); j++, cc++) {
             const name = sn || colDef[cc] || 'Default', s = toCss(name), ad = XLSX.utils.encode_cell({r, c: cc});
+            const an = [...e.children].find(x => x.localName === 'annotation');
+            if (an && j === 0) { const tx = noteText([...an.children].filter(x => x.localName === 'p').map(p => p.textContent)); if (tx) info.notes.set(ad, tx); }
             if (!e.firstElementChild && !s.bd && !s.c['background-color']) continue; // 沒內容、沒框線、沒底色的空格子不用記
             info.cells.set(ad, s.c);
             if (s.bd) { map.set(ad, s.bd); r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, cc); c1 = Math.max(c1, cc); }
@@ -696,11 +760,19 @@ async function xlInfo(file) {
   }
   for (const [i, s] of sheets.entries()) {
     const name = s.getAttribute('name'), rid = s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
-    const info = {hidden: /hidden/i.test(s.getAttribute('state') || ''), area: areas[i] || null, breaks: [], borders: null, bbox: null, cells: new Map(), cols: {}, rows: {}, land: null};
+    const info = {hidden: /hidden/i.test(s.getAttribute('state') || ''), area: areas[i] || null, breaks: [], borders: null, bbox: null, cells: new Map(), cols: {}, rows: {}, land: null, notes: new Map()};
     out[name] = info;
     if (info.hidden) continue;
     const p0 = target[rid] || '', x = await rd(p0.startsWith('xl/') ? p0 : 'xl/' + p0);
     if (!x) continue;
+    // 註解（comments*.xml）
+    try {
+      const sp = p0.startsWith('xl/') ? p0 : 'xl/' + p0, rp = sp.replace(/([^/]+)$/, '_rels/$1.rels'), rx = await rd(rp);
+      for (const r of rx ? rx.getElementsByTagName('Relationship') : []) if (/\/comments$/.test(r.getAttribute('Type'))) {
+        const cp = new URL(r.getAttribute('Target'), 'http://x/' + sp).pathname.slice(1), cx = await rd(cp);
+        for (const c of cx ? cx.getElementsByTagNameNS(S, 'comment') : []) { const tx = noteText([...c.getElementsByTagNameNS(S, 't')].map(e => e.textContent).join('').split(/\n/)); if (tx) info.notes.set(c.getAttribute('ref'), tx); }
+      }
+    } catch (e) { console.warn('讀不到註解', e); }
     const rb = x.getElementsByTagNameNS(S, 'rowBreaks')[0];
     if (rb) info.breaks = [...rb.getElementsByTagNameNS(S, 'brk')].map(b => +b.getAttribute('id')).filter(n => n > 0);
     // 紙張方向、欄寬（字元數換成 px）、列高（pt）
@@ -1770,6 +1842,14 @@ function sectXml(o, land, zero) {
   return `<w:sectPr><w:pgSz w:w="${twip(pw)}" w:h="${twip(ph)}"${land ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${m.t}" w:right="${m.r}" w:bottom="${m.b}" w:left="${m.l}" w:header="${zero ? 0 : 720}" w:footer="${zero ? 0 : 720}" w:gutter="0"/></w:sectPr>`;
 }
 const runXml = (text, hp) => `<w:r>${hp ? `<w:rPr><w:sz w:val="${hp}"/><w:szCs w:val="${hp}"/></w:rPr>` : ''}<w:t xml:space="preserve">${esc(text)}</w:t></w:r>`;
+// 註解頁轉成 Word 段落：標題，再一條一條「編號 位置 內容」
+function notesXml(el) {
+  const R = (s, b, col) => `<w:r><w:rPr>${b ? '<w:b/><w:bCs/>' : ''}${col ? `<w:color w:val="${col}"/>` : ''}<w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr><w:t xml:space="preserve">${esc(s)}</w:t></w:r>`;
+  const h = el.querySelector('.xnh')?.textContent || '註解';
+  return `<w:p><w:pPr><w:spacing w:before="0" w:after="160"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr><w:t xml:space="preserve">${esc(h)}</w:t></w:r></w:p>` +
+    [...el.querySelectorAll('li')].map(li => { const n = li.querySelector('b')?.textContent || '', lb = li.querySelector('.xnl')?.textContent || '', tx = [...li.childNodes].filter(x => x.nodeType === 3).map(x => x.textContent).join('');
+      return `<w:p><w:pPr><w:spacing w:before="0" w:after="80"/><w:ind w:left="480" w:hanging="480"/></w:pPr>${R(n + '\t', true, 'B3261E')}${lb ? R(lb + '　', true) : ''}${R(tx)}</w:p>`; }).join('');
+}
 // 照原檔版面畫出來的表格（有欄寬、框線、底色）轉成 Word 表格：照畫面上的樣子，整張縮到放得進頁面
 function tableXmlStyled(tbl, o) {
   const cs = e => e.isConnected ? getComputedStyle(e) : e.style;
@@ -2286,6 +2366,7 @@ async function mergeWord(o0) {
       C.first = false;
     } else if (it.kind === 'xlsx') {
       for (const part of it.parts) {
+        if (part.notes) { blocks.push({xml: notesXml(part.el), sect: sectXml(o, part.el.dataset.land === '1'), tbl: true}); continue; }
         const tb = part.el.querySelector('table'); if (!tb) continue;
         const pl = part.el.dataset.land, land = o.orient === 'landscape' || (o.orient === 'auto' && (pl ? pl === '1' : tb.rows[0]?.cells.length > 7));
         const [pw0, ph0] = PAPERS[o.paper] || PAPERS.A4, pwMm = land ? Math.max(pw0, ph0) : Math.min(pw0, ph0);
@@ -3671,6 +3752,7 @@ async function cvSheet(c, o, prog, stat) {
     if (c.to === 'docx') {
       return [{name: base + '.docx', data: await cdocx({font: o.font, pages: parts.map(p => {
         const land = landOf(p.el), w = land ? 841.9 : 595.3;
+        if (p.notes) return {w, h: land ? 595.3 : 841.9, m: 1134, xml: notesXml(p.el)};
         return {w, h: land ? 595.3 : 841.9, m: 1134, xml: (many ? `<w:p><w:pPr><w:spacing w:after="120"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${esc(p.name)}</w:t></w:r></w:p>` : '') + tableXml(p.el.querySelector('table'), {fsB: '', tdir: '', availTw: Math.round(w * 20 - 2 * 1134)}).xml + '<w:p/>'};
       })})}];
     }
@@ -4029,7 +4111,7 @@ async function cvMedia(c, o, prog, stat) {
 }
 
 // ---------- 自動更新：瀏覽器存著舊版時，抓最新版比對，不同就重新載入 ----------
-const APPV = '20261218b';
+const APPV = '20261218c';
 if (/github\.io$/.test(location.hostname)) fetch(location.pathname + '?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(s => {
   const m = s.match(/const APPV = '([^']+)'/);
   if (m && m[1] !== APPV && sessionStorage.getItem('fmtReload') !== m[1]) { sessionStorage.setItem('fmtReload', m[1]); location.reload(); }
